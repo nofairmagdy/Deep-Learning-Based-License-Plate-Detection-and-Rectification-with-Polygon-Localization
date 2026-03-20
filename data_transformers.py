@@ -58,18 +58,7 @@ def make_transforms(dim: int = INPUT_DIM, augment: bool = True) -> A.Compose:
             **_pad_kw,
         ),
     ]
-    # ...existing code...
-
-    # if augment:
-    #     t += [A.Resize(height=INPUT_DIM, width=INPUT_DIM, interpolation=cv2.INTER_LINEAR),
-    #         # Keep aug ranges modest to avoid invalidating keypoints
-    #         A.Rotate(limit=15, border_mode=cv2.BORDER_CONSTANT, border_value=(0, 0, 0), p=0.5),
-    #         A.Perspective(scale=(0.05, 0.10), p=0.5),
-    #         A.RandomBrightnessContrast(p=0.5),
-    #         A.MotionBlur(p=0.2),
-    #     ]
-
-    # ...existing code...
+ 
     import inspect
     
     # safe cv2 constants fallbacks for linters / stubs that don't provide members
@@ -121,33 +110,6 @@ def make_transforms(dim: int = INPUT_DIM, augment: bool = True) -> A.Compose:
     )
 
 
-
-# this function Uses A.SmallestMaxSize(max_size=dim) (you literally have SmallestMaxSize in that file).
-# Then A.PadIfNeeded(min_height=dim, min_width=dim, ...).
-# What this means in practice:
-# The shorter side is scaled up to dim. The longer side becomes >= dim.
-# Often no padding happens, so the tensor height/width can be non-square (e.g., 320×516).
-
-# def make_transforms(dim: int = INPUT_DIM, augment: bool = True) -> A.Compose:
-#     """
-#     Aspect-ratio preserving resize on the shorter side + pad to square,
-#     optional geometric/photometric augs, then Normalize+ToTensorV2.
-#     """
-#     t = [
-#         A.SmallestMaxSize(dim),
-#         A.PadIfNeeded(min_height=dim, min_width=dim, border_mode=0),
-#     ]
-#     if augment:
-#         t += [
-#             A.Rotate(limit=15, p=0.5),
-#             A.Perspective(scale=(0.05, 0.10), p=0.5),
-#             A.RandomBrightnessContrast(p=0.5),
-#             A.MotionBlur(p=0.2),
-#         ]
-#     t += [A.Normalize(mean=IMAGENET_MEAN, std=IMAGENET_STD), ToTensorV2()]
-#     return A.Compose(t, keypoint_params=A.KeypointParams(format='xy', remove_invisible=False))
-
-
 def shrink_polygon_xy(pts_xy: np.ndarray, alpha: float) -> np.ndarray:
     """Optionally shrink polygon toward centroid (alpha<=1)."""
     if alpha >= 0.999:
@@ -196,33 +158,7 @@ def build_targets(
             y_true_corners[k, 0, i, j] = (xk - cx_cell) / stride
             y_true_corners[k, 1, i, j] = (yk - cy_cell) / stride
 
-    # # 1) Compute centroid of polygon
-    # poly_pts = keypoints_xy.astype(np.float32)
-    # cx, cy = poly_pts[:, 0].mean(), poly_pts[:, 1].mean()
 
-    # # 2) Convert centroid to feature-map cell indices
-    # j = int(cx // stride)
-    # i = int(cy // stride)
-
-    # # clamp to valid bounds
-    # i = max(0, min(Hf - 1, i))
-    # j = max(0, min(Wf - 1, j))
-
-    # # 3) Mark that single cell as positive
-    # obj_mask = torch.zeros(Hf, Wf, dtype=torch.float32)
-    # obj_mask[i, j] = 1.0
-
-    # # 4) Compute corner offsets (same as your preprocess.py implementation)
-    # y_true_corners = torch.zeros(4, 2, Hf, Wf, dtype=torch.float32)
-
-    # cell_cx = (j + 0.5) * stride
-    # cell_cy = (i + 0.5) * stride
-
-    # for k, (xk, yk) in enumerate(poly_pts.tolist()):
-    #     y_true_corners[k, 0, i, j] = (xk - cell_cx) / stride
-    #     y_true_corners[k, 1, i, j] = (yk - cell_cy) / stride
-
-    # y_true_cls = torch.stack([obj_mask, 1.0 - obj_mask], dim=0)
     y_true_cls = torch.stack([obj_mask, 1.0 - obj_mask], dim=0)  # (2,Hf,Wf)
     return {
         "y_true_cls": y_true_cls,

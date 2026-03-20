@@ -33,29 +33,6 @@ class ResBlock(nn.Module):
 class WPODNet(nn.Module):
     def __init__(self):
         super(WPODNet, self).__init__()
-        # self.backbone = nn.Sequential(
-        #     BasicConvBlock(3, 16),
-        #     BasicConvBlock(16, 16),
-        #     nn.MaxPool2d(2),
-        #     BasicConvBlock(16, 32),
-        #     ResBlock(32),
-        #     nn.MaxPool2d(2),
-        #     BasicConvBlock(32, 64),
-        #     ResBlock(64),
-        #     ResBlock(64),
-        #     nn.MaxPool2d(2),
-        #     BasicConvBlock(64, 64),
-        #     ResBlock(64),
-        #     ResBlock(64),
-        #     nn.MaxPool2d(2),
-        #     BasicConvBlock(64, 128),
-        #     ResBlock(128),
-        #     ResBlock(128),
-        #     ResBlock(128),
-        #     ResBlock(128)
-        # )
-        
-        # model.py — make final feature stride = 8
         self.backbone = nn.Sequential(
             BasicConvBlock(3, 16),
             BasicConvBlock(16, 16),
@@ -88,15 +65,7 @@ class WPODNet(nn.Module):
     @property
     def device(self) -> torch.device:
         return self.dummy.device
-
-#    def forward(self, image: torch.Tensor):
-#        feature: torch.Tensor = self.backbone(image)
-#        probs: torch.Tensor = self.prob_layer(feature)
-#        probs = torch.softmax(probs, dim=1)
-#        affines: torch.Tensor = self.bbox_layer(feature)
-
-#        return probs, affines
-    
++    
     # model.py
     def forward(self, image: torch.Tensor):
         feature: torch.Tensor = self.backbone(image)
@@ -104,6 +73,3 @@ class WPODNet(nn.Module):
         affines: torch.Tensor = self.bbox_layer(feature)
     
         return logits, affines
-
-
-
