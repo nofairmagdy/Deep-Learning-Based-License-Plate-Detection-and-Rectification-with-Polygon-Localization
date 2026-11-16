@@ -90,6 +90,7 @@ class PlateCandidate:
     quad: np.ndarray  # (4,2) float32 in the coordinates of the image passed to detect()
     score: float
     cell: tuple[int, int]
+    corner_order_shift: int = 0  # 0 = network order was already TL,TR,BR,BL
 
 
 class PlateDetector:
@@ -124,8 +125,11 @@ class PlateDetector:
         if len(scores) == 0:
             return []
         keep = geo.nms_quads(corners, scores, self.nms_iou)[:max_plates]
-        return [
-            PlateCandidate(quad=(corners[i] / max(scale, 1e-8)).astype(np.float32), score=float(scores[i]),
-                           cell=(int(cells[i][0]), int(cells[i][1])))
-            for i in keep
-        ]
+        out = []
+        for i in keep:
+            # The affine output does not guarantee a corner order; fix it geometrically
+            # so the rectified crop is never rotated or mirrored.
+            quad, shift = geo.canonical_corner_order(corners[i] / max(scale, 1e-8))
+            out.append(PlateCandidate(quad=quad, score=float(scores[i]),
+                                      cell=(int(cells[i][0]), int(cells[i][1])), corner_order_shift=shift))
+        return out

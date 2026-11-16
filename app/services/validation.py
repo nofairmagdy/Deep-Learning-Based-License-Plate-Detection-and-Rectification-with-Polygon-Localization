@@ -78,7 +78,7 @@ class ValidationResult:
     @property
     def suspicious(self) -> bool:
         return bool(set(self.flags) & {"unknown_district", "ambiguous_segmentation", "suspicious_letter_combination",
-                                       "special_format", "country_code_removed"})
+                                       "special_format", "country_code_removed", "separator_ignored"})
 
 
 @lru_cache
@@ -131,28 +131,44 @@ def _readings_for(district: str, tail: str, codes: dict[str, str]) -> Iterable[P
             yield PlateReading(district, "", digits, "", _classify_digits_only(district, digits), known, name)
 
 
-def _candidate_readings(tokens: list[str], codes: dict[str, str]) -> list[PlateReading]:
-    readings: list[PlateReading] = []
+class _Regapped:
+    """Marks a reading obtained by ignoring the gaps the OCR reported."""
+
+    def __init__(self, reading: PlateReading) -> None:
+        self.reading = reading
+
+
+def _candidate_readings(tokens: list[str], codes: dict[str, str]) -> tuple[list[PlateReading], bool]:
+    readings: list = []
     if not tokens:
-        return readings
+        return [], False
     joined = "".join(tokens)
     if len(tokens) >= 2:
         # A gap after the first token was read: trust it as the district boundary.
         readings.extend(_readings_for(tokens[0], "".join(tokens[1:]), codes))
-    if not readings:
-        # No usable gap: try every district length.
+        if not readings:
+            # The gap may be misplaced ("I NAB 123"). Re-segment, but only accept known
+            # districts, otherwise any string could be turned into some "valid" plate.
+            for n in (1, 2, 3):
+                if len(joined) > n and n != len(tokens[0]):
+                    readings.extend(r for r in _readings_for(joined[:n], joined[n:], codes)
+                                    if r.district_known and r.letters)
+            readings = [_Regapped(r) for r in readings]
+    else:
         for n in (1, 2, 3):
             if len(joined) > n:
                 readings.extend(_readings_for(joined[:n], joined[n:], codes))
     # de-duplicate, keep order
     seen: set[tuple[str, str, str, str]] = set()
     unique = []
+    regapped = any(isinstance(r, _Regapped) for r in readings)
     for r in readings:
+        r = r.reading if isinstance(r, _Regapped) else r
         key = (r.district, r.letters, r.digits, r.suffix)
         if key not in seen:
             seen.add(key)
             unique.append(r)
-    return unique
+    return unique, regapped
 
 
 def _suggest_correction(tokens: list[str], codes: dict[str, str]) -> str | None:
@@ -204,15 +220,15 @@ def validate_plate(text: str, extra_district_codes: tuple[str, ...] = ()) -> Val
         result.flags.append("too_long")
         return result
 
-    readings = _candidate_readings(tokens, codes)
+    readings, regapped = _candidate_readings(tokens, codes)
     # The blue EU band's "D" is sometimes read as a leading character. Four groups
     # starting with "D" cannot be a plate; three groups are only reinterpreted when
     # "D" (Düsseldorf) does not already give a valid reading.
     if tokens[0] == "D" and len(tokens) >= 3:
-        without = [r for r in _candidate_readings(tokens[1:], codes) if r.district_known]
+        without = [r for r in _candidate_readings(tokens[1:], codes)[0] if r.district_known]
         strict_d = [r for r in _readings_for("D", "".join(tokens[1:]), codes)]
         if without and (len(tokens) >= 4 or not strict_d):
-            readings = without
+            readings, regapped = without, False
             result.flags.append("country_code_removed")
 
     known = [r for r in readings if r.district_known]
@@ -237,6 +253,8 @@ def validate_plate(text: str, extra_district_codes: tuple[str, ...] = ()) -> Val
     result.district_code = best.district
     result.district_name = best.district_name
     result.district_known = best.district_known
+    if regapped:
+        result.flags.append("separator_ignored")
     if len(pool) > 1:
         result.ambiguous = True
         result.flags.append("ambiguous_segmentation")

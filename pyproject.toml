@@ -1,0 +1,19 @@
+[project]
+name = "german-alpr-service"
+version = "0.1.0"
+description = "German licence plate recognition service built on a WPOD-Net polygon detector"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+markers = [
+    "integration: needs the real model files in models/ (skipped when they are missing)",
+    "torch: needs PyTorch (research reference implementation)",
+]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["research"]

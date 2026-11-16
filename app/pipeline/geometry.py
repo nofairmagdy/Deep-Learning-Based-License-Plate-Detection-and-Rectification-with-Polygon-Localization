@@ -88,6 +88,36 @@ def decode_topk(
     return corners.transpose(1, 0, 2).astype(np.float32), flat[order].astype(np.float32), np.stack([ii, jj], axis=1)
 
 
+def canonical_corner_order(quad: np.ndarray) -> tuple[np.ndarray, int]:
+    """Reorder four corners to TL, TR, BR, BL using geometry only.
+
+    The network's affine output does not guarantee a corner order: the same
+    quadrilateral can come out rotated by one position or mirrored, which would
+    rotate or flip the rectified crop. Corners are sorted clockwise around the
+    centroid and the cycle is started so that the first edge is the one pointing
+    most strongly to the right (the top edge of an upright plate, valid for
+    tilts below 45 degrees).
+
+    Returns (ordered quad, shift) where shift is 0 if the input was already
+    canonical, 1-3 (position of the top-left corner in the input) for a cyclic
+    rotation and -1 if the winding had to be reversed.
+    """
+    centre = quad.mean(axis=0)
+    angles = np.arctan2(quad[:, 1] - centre[1], quad[:, 0] - centre[0])
+    order = np.argsort(angles, kind="stable")  # clockwise on screen (y points down)
+    pts = quad[order]
+    dx = np.roll(pts[:, 0], -1) - pts[:, 0]
+    start = int(np.argmax(dx))
+    order = np.roll(order, -start)
+    if np.array_equal(order, np.arange(4)):
+        shift = 0
+    elif any(np.array_equal(order, np.roll(np.arange(4), -k)) for k in (1, 2, 3)):
+        shift = int(order[0])
+    else:
+        shift = -1
+    return quad[order].astype(np.float32), shift
+
+
 def quad_area(quad: np.ndarray) -> float:
     """Signed shoelace area; positive for TL,TR,BR,BL order in image coordinates."""
     x, y = quad[:, 0], quad[:, 1]

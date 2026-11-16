@@ -7,7 +7,7 @@ env/
 .venv/
 
 Dataset/
-data/
+/data/
 
 checkpoints/
 *.pth
@@ -20,7 +20,6 @@ logs/
 Thumbs.db
 # --- ALPR service ---
 .env
-data/
 models/*
 !models/README.md
 *.onnx

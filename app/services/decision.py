@@ -54,7 +54,7 @@ def decide(
         reasons.append("invalid_format")
     reasons.extend(f for f in validation.flags if f in {
         "unknown_district", "ambiguous_segmentation", "suspicious_letter_combination",
-        "special_format", "country_code_removed", "correction_suggested"})
+        "special_format", "country_code_removed", "separator_ignored", "correction_suggested"})
     reasons.extend(quality_flags)
 
     reasons = list(dict.fromkeys(reasons))
