@@ -1,0 +1,154 @@
+# HELP alpr_requests_total Recognition requests by HTTP status
+# TYPE alpr_requests_total counter
+alpr_requests_total{status_code="200"} 597.0
+# HELP alpr_requests_created Recognition requests by HTTP status
+# TYPE alpr_requests_created gauge
+alpr_requests_created{status_code="200"} 1.7948673194616482e+09
+# HELP alpr_results_total Per-plate outcomes
+# TYPE alpr_results_total counter
+alpr_results_total{status="accepted"} 507.0
+alpr_results_total{status="needs_review"} 94.0
+alpr_results_total{status="no_plate"} 29.0
+alpr_results_total{status="rejected"} 31.0
+# HELP alpr_results_created Per-plate outcomes
+# TYPE alpr_results_created gauge
+alpr_results_created{status="accepted"} 1.7948673194611363e+09
+alpr_results_created{status="needs_review"} 1.7948673197838604e+09
+alpr_results_created{status="no_plate"} 1.7948673213587947e+09
+alpr_results_created{status="rejected"} 1.7948673220086048e+09
+# HELP alpr_stage_duration_seconds Latency per pipeline stage
+# TYPE alpr_stage_duration_seconds histogram
+alpr_stage_duration_seconds_bucket{le="0.005",stage="vehicle_detection"} 0.0
+alpr_stage_duration_seconds_bucket{le="0.01",stage="vehicle_detection"} 0.0
+alpr_stage_duration_seconds_bucket{le="0.025",stage="vehicle_detection"} 0.0
+alpr_stage_duration_seconds_bucket{le="0.05",stage="vehicle_detection"} 0.0
+alpr_stage_duration_seconds_bucket{le="0.1",stage="vehicle_detection"} 139.0
+alpr_stage_duration_seconds_bucket{le="0.25",stage="vehicle_detection"} 598.0
+alpr_stage_duration_seconds_bucket{le="0.5",stage="vehicle_detection"} 598.0
+alpr_stage_duration_seconds_bucket{le="1.0",stage="vehicle_detection"} 598.0
+alpr_stage_duration_seconds_bucket{le="2.5",stage="vehicle_detection"} 598.0
+alpr_stage_duration_seconds_bucket{le="5.0",stage="vehicle_detection"} 598.0
+alpr_stage_duration_seconds_bucket{le="10.0",stage="vehicle_detection"} 598.0
+alpr_stage_duration_seconds_bucket{le="20.0",stage="vehicle_detection"} 598.0
+alpr_stage_duration_seconds_bucket{le="30.0",stage="vehicle_detection"} 598.0
+alpr_stage_duration_seconds_bucket{le="60.0",stage="vehicle_detection"} 598.0
+alpr_stage_duration_seconds_bucket{le="120.0",stage="vehicle_detection"} 598.0
+alpr_stage_duration_seconds_bucket{le="+Inf",stage="vehicle_detection"} 598.0
+alpr_stage_duration_seconds_count{stage="vehicle_detection"} 598.0
+alpr_stage_duration_seconds_sum{stage="vehicle_detection"} 64.1387046999995
+alpr_stage_duration_seconds_bucket{le="0.005",stage="plate_detection"} 0.0
+alpr_stage_duration_seconds_bucket{le="0.01",stage="plate_detection"} 0.0
+alpr_stage_duration_seconds_bucket{le="0.025",stage="plate_detection"} 260.0
+alpr_stage_duration_seconds_bucket{le="0.05",stage="plate_detection"} 480.0
+alpr_stage_duration_seconds_bucket{le="0.1",stage="plate_detection"} 597.0
+alpr_stage_duration_seconds_bucket{le="0.25",stage="plate_detection"} 597.0
+alpr_stage_duration_seconds_bucket{le="0.5",stage="plate_detection"} 597.0
+alpr_stage_duration_seconds_bucket{le="1.0",stage="plate_detection"} 597.0
+alpr_stage_duration_seconds_bucket{le="2.5",stage="plate_detection"} 597.0
+alpr_stage_duration_seconds_bucket{le="5.0",stage="plate_detection"} 597.0
+alpr_stage_duration_seconds_bucket{le="10.0",stage="plate_detection"} 597.0
+alpr_stage_duration_seconds_bucket{le="20.0",stage="plate_detection"} 597.0
+alpr_stage_duration_seconds_bucket{le="30.0",stage="plate_detection"} 597.0
+alpr_stage_duration_seconds_bucket{le="60.0",stage="plate_detection"} 597.0
+alpr_stage_duration_seconds_bucket{le="120.0",stage="plate_detection"} 597.0
+alpr_stage_duration_seconds_bucket{le="+Inf",stage="plate_detection"} 597.0
+alpr_stage_duration_seconds_count{stage="plate_detection"} 597.0
+alpr_stage_duration_seconds_sum{stage="plate_detection"} 21.860751605999326
+alpr_stage_duration_seconds_bucket{le="0.005",stage="rectification"} 562.0
+alpr_stage_duration_seconds_bucket{le="0.01",stage="rectification"} 568.0
+alpr_stage_duration_seconds_bucket{le="0.025",stage="rectification"} 568.0
+alpr_stage_duration_seconds_bucket{le="0.05",stage="rectification"} 568.0
+alpr_stage_duration_seconds_bucket{le="0.1",stage="rectification"} 568.0
+alpr_stage_duration_seconds_bucket{le="0.25",stage="rectification"} 568.0
+alpr_stage_duration_seconds_bucket{le="0.5",stage="rectification"} 568.0
+alpr_stage_duration_seconds_bucket{le="1.0",stage="rectification"} 568.0
+alpr_stage_duration_seconds_bucket{le="2.5",stage="rectification"} 568.0
+alpr_stage_duration_seconds_bucket{le="5.0",stage="rectification"} 568.0
+alpr_stage_duration_seconds_bucket{le="10.0",stage="rectification"} 568.0
+alpr_stage_duration_seconds_bucket{le="20.0",stage="rectification"} 568.0
+alpr_stage_duration_seconds_bucket{le="30.0",stage="rectification"} 568.0
+alpr_stage_duration_seconds_bucket{le="60.0",stage="rectification"} 568.0
+alpr_stage_duration_seconds_bucket{le="120.0",stage="rectification"} 568.0
+alpr_stage_duration_seconds_bucket{le="+Inf",stage="rectification"} 568.0
+alpr_stage_duration_seconds_count{stage="rectification"} 568.0
+alpr_stage_duration_seconds_sum{stage="rectification"} 0.51938701999984
+alpr_stage_duration_seconds_bucket{le="0.005",stage="ocr"} 442.0
+alpr_stage_duration_seconds_bucket{le="0.01",stage="ocr"} 593.0
+alpr_stage_duration_seconds_bucket{le="0.025",stage="ocr"} 601.0
+alpr_stage_duration_seconds_bucket{le="0.05",stage="ocr"} 601.0
+alpr_stage_duration_seconds_bucket{le="0.1",stage="ocr"} 601.0
+alpr_stage_duration_seconds_bucket{le="0.25",stage="ocr"} 601.0
+alpr_stage_duration_seconds_bucket{le="0.5",stage="ocr"} 601.0
+alpr_stage_duration_seconds_bucket{le="1.0",stage="ocr"} 601.0
+alpr_stage_duration_seconds_bucket{le="2.5",stage="ocr"} 601.0
+alpr_stage_duration_seconds_bucket{le="5.0",stage="ocr"} 601.0
+alpr_stage_duration_seconds_bucket{le="10.0",stage="ocr"} 601.0
+alpr_stage_duration_seconds_bucket{le="20.0",stage="ocr"} 601.0
+alpr_stage_duration_seconds_bucket{le="30.0",stage="ocr"} 601.0
+alpr_stage_duration_seconds_bucket{le="60.0",stage="ocr"} 601.0
+alpr_stage_duration_seconds_bucket{le="120.0",stage="ocr"} 601.0
+alpr_stage_duration_seconds_bucket{le="+Inf",stage="ocr"} 601.0
+alpr_stage_duration_seconds_count{stage="ocr"} 601.0
+alpr_stage_duration_seconds_sum{stage="ocr"} 2.6923168719997648
+alpr_stage_duration_seconds_bucket{le="0.005",stage="validation"} 601.0
+alpr_stage_duration_seconds_bucket{le="0.01",stage="validation"} 601.0
+alpr_stage_duration_seconds_bucket{le="0.025",stage="validation"} 601.0
+alpr_stage_duration_seconds_bucket{le="0.05",stage="validation"} 601.0
+alpr_stage_duration_seconds_bucket{le="0.1",stage="validation"} 601.0
+alpr_stage_duration_seconds_bucket{le="0.25",stage="validation"} 601.0
+alpr_stage_duration_seconds_bucket{le="0.5",stage="validation"} 601.0
+alpr_stage_duration_seconds_bucket{le="1.0",stage="validation"} 601.0
+alpr_stage_duration_seconds_bucket{le="2.5",stage="validation"} 601.0
+alpr_stage_duration_seconds_bucket{le="5.0",stage="validation"} 601.0
+alpr_stage_duration_seconds_bucket{le="10.0",stage="validation"} 601.0
+alpr_stage_duration_seconds_bucket{le="20.0",stage="validation"} 601.0
+alpr_stage_duration_seconds_bucket{le="30.0",stage="validation"} 601.0
+alpr_stage_duration_seconds_bucket{le="60.0",stage="validation"} 601.0
+alpr_stage_duration_seconds_bucket{le="120.0",stage="validation"} 601.0
+alpr_stage_duration_seconds_bucket{le="+Inf",stage="validation"} 601.0
+alpr_stage_duration_seconds_count{stage="validation"} 601.0
+alpr_stage_duration_seconds_sum{stage="validation"} 0.04154560499864601
+alpr_stage_duration_seconds_bucket{le="0.005",stage="total"} 0.0
+alpr_stage_duration_seconds_bucket{le="0.01",stage="total"} 0.0
+alpr_stage_duration_seconds_bucket{le="0.025",stage="total"} 0.0
+alpr_stage_duration_seconds_bucket{le="0.05",stage="total"} 0.0
+alpr_stage_duration_seconds_bucket{le="0.1",stage="total"} 2.0
+alpr_stage_duration_seconds_bucket{le="0.25",stage="total"} 595.0
+alpr_stage_duration_seconds_bucket{le="0.5",stage="total"} 597.0
+alpr_stage_duration_seconds_bucket{le="1.0",stage="total"} 597.0
+alpr_stage_duration_seconds_bucket{le="2.5",stage="total"} 597.0
+alpr_stage_duration_seconds_bucket{le="5.0",stage="total"} 597.0
+alpr_stage_duration_seconds_bucket{le="10.0",stage="total"} 597.0
+alpr_stage_duration_seconds_bucket{le="20.0",stage="total"} 597.0
+alpr_stage_duration_seconds_bucket{le="30.0",stage="total"} 597.0
+alpr_stage_duration_seconds_bucket{le="60.0",stage="total"} 597.0
+alpr_stage_duration_seconds_bucket{le="120.0",stage="total"} 597.0
+alpr_stage_duration_seconds_bucket{le="+Inf",stage="total"} 597.0
+alpr_stage_duration_seconds_count{stage="total"} 597.0
+alpr_stage_duration_seconds_sum{stage="total"} 90.0194945120005
+# HELP alpr_stage_duration_seconds_created Latency per pipeline stage
+# TYPE alpr_stage_duration_seconds_created gauge
+alpr_stage_duration_seconds_created{stage="vehicle_detection"} 1.7948673194339764e+09
+alpr_stage_duration_seconds_created{stage="plate_detection"} 1.7948673194522827e+09
+alpr_stage_duration_seconds_created{stage="rectification"} 1.7948673194531798e+09
+alpr_stage_duration_seconds_created{stage="ocr"} 1.7948673194578688e+09
+alpr_stage_duration_seconds_created{stage="validation"} 1.7948673194610634e+09
+alpr_stage_duration_seconds_created{stage="total"} 1.7948673194611037e+09
+# HELP alpr_stage_failures_total Stage failures
+# TYPE alpr_stage_failures_total counter
+alpr_stage_failures_total{reason="no_plate_detected",stage="plate_detection"} 29.0
+alpr_stage_failures_total{reason="plate_outside_image",stage="rectification"} 30.0
+alpr_stage_failures_total{reason="polygon_too_small",stage="rectification"} 1.0
+# HELP alpr_stage_failures_created Stage failures
+# TYPE alpr_stage_failures_created gauge
+alpr_stage_failures_created{reason="no_plate_detected",stage="plate_detection"} 1.7948673213582997e+09
+alpr_stage_failures_created{reason="plate_outside_image",stage="rectification"} 1.7948673220082006e+09
+alpr_stage_failures_created{reason="polygon_too_small",stage="rectification"} 1.7948673521972857e+09
+# HELP alpr_requests_in_flight Requests currently being processed
+# TYPE alpr_requests_in_flight gauge
+alpr_requests_in_flight 1.0
+# HELP alpr_review_decisions_total Human review decisions
+# TYPE alpr_review_decisions_total counter
+# HELP alpr_review_pending Records waiting for human review
+# TYPE alpr_review_pending gauge
+alpr_review_pending 94.0

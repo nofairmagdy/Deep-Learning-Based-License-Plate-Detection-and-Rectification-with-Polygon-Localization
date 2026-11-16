@@ -1,0 +1,37 @@
+{
+  "benchmark": "wpod_forward_batch1",
+  "inputs": "500 images from Day0102_test",
+  "warmup": 30,
+  "threads": "default (torch=2)",
+  "environment": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "logical_cpus": 2,
+    "memory_gb": 7.8,
+    "gpu": "none used",
+    "os": "Linux-6.18.44-fc-v470-x86_64-with-glibc2.39",
+    "python": "3.13.18",
+    "onnxruntime": "1.29.0",
+    "torch": "2.15.0+cu132",
+    "numpy": "2.5.3",
+    "cv2": "5.0.0"
+  },
+  "results": {
+    "pytorch": {
+      "n": 500,
+      "mean_ms": 26.01,
+      "p50_ms": 24.91,
+      "p95_ms": 34.12,
+      "p99_ms": 38.74,
+      "max_ms": 53.42
+    },
+    "onnxruntime": {
+      "n": 500,
+      "mean_ms": 20.33,
+      "p50_ms": 20.67,
+      "p95_ms": 27.6,
+      "p99_ms": 29.35,
+      "max_ms": 34.24
+    }
+  },
+  "onnxruntime_vs_pytorch_p50_ratio": 0.83
+}
