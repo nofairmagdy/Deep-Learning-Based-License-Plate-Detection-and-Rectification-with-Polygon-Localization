@@ -1,9 +1,0 @@
-torch
-torchvision
-opencv-python
-albumentations
-numpy
-tqdm
-matplotlib
-Pillow
-shapely

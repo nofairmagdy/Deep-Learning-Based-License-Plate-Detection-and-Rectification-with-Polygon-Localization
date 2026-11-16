@@ -18,3 +18,21 @@ logs/
 
 .DS_Store
 Thumbs.db
+# --- ALPR service ---
+.env
+data/
+models/*
+!models/README.md
+*.onnx
+*.db
+*.db-wal
+*.db-shm
+.pytest_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+benchmarks/results/*.csv
+infrastructure/terraform/.terraform/
+infrastructure/terraform/*.tfstate*
+infrastructure/terraform/*.tfvars
+!infrastructure/terraform/terraform.tfvars.example

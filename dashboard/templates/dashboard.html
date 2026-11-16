@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ALPR review queue</title>
+<style>
+  :root { --fg:#1b1f24; --muted:#5c6670; --line:#d8dde3; --bg:#f6f7f9; --card:#fff; --ok:#1a7f4b; --warn:#9a6700; --bad:#b42318; --accent:#1f5fbf; }
+  @media (prefers-color-scheme: dark) { :root { --fg:#e6e9ed; --muted:#9aa4af; --line:#333a42; --bg:#14171a; --card:#1c2024; --ok:#4cc38a; --warn:#e0b341; --bad:#f2766b; --accent:#7fb0ff; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui, sans-serif; color:var(--fg); background:var(--bg); }
+  header { padding:16px 24px; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:baseline; flex-wrap:wrap; }
+  h1 { font-size:18px; margin:0; font-weight:600; }
+  nav a { color:var(--accent); text-decoration:none; margin-right:12px; }
+  nav a.on { font-weight:600; text-decoration:underline; }
+  main { padding:16px 24px; display:grid; gap:12px; max-width:1100px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px; display:grid; grid-template-columns:minmax(200px,320px) 1fr; gap:16px; }
+  @media (max-width:720px) { .card { grid-template-columns:1fr; } }
+  .crop { width:100%; image-rendering:auto; border:1px solid var(--line); border-radius:4px; background:#000; }
+  .plate { font:600 22px/1.2 ui-monospace, monospace; letter-spacing:1px; }
+  dl { display:grid; grid-template-columns:max-content 1fr; gap:2px 12px; margin:8px 0; }
+  dt { color:var(--muted); } dd { margin:0; overflow-wrap:anywhere; }
+  .tag { display:inline-block; padding:0 8px; border:1px solid var(--line); border-radius:10px; font-size:12px; margin:0 4px 4px 0; }
+  .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); }
+  form { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:8px; }
+  input[type=text] { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); min-width:150px; }
+  button { font:inherit; padding:6px 12px; border-radius:6px; border:1px solid var(--line); background:var(--card); color:var(--fg); cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .muted { color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>ALPR review queue</h1>
+  <span class="muted">{{ pending }} pending · signed in as {{ reviewer }} · accept ≥ {{ accept }} · review ≥ {{ review }}</span>
+  <nav>
+    {% for s in ["pending", "approved", "corrected", "rejected", "any"] %}
+    <a href="/dashboard?state={{ s }}" class="{{ 'on' if s == state else '' }}">{{ s }}</a>
+    {% endfor %}
+  </nav>
+</header>
+<main>
+{% if not records %}<p class="muted">No records in this view.</p>{% endif %}
+{% for r in records %}
+<section class="card">
+  <div>
+    {% if r.crop_key %}<img class="crop" src="/reviews/{{ r.id }}/image" alt="Rectified plate crop for record {{ r.id }}">
+    {% else %}<p class="muted">Image no longer stored.</p>{% endif %}
+  </div>
+  <div>
+    <div class="plate">{{ r.predicted_text or "—" }}</div>
+    <dl>
+      <dt>OCR confidence</dt><dd>{% if r.ocr_confidence is not none %}{{ "%.3f"|format(r.ocr_confidence) }} <span class="muted">(uncalibrated)</span>{% else %}not available{% endif %}</dd>
+      <dt>Format</dt><dd class="{{ 'ok' if r.format_valid else 'bad' }}">{{ "valid German format" if r.format_valid else "not a valid German format" }}{% if r.validation.get("plate_type") %} · {{ r.validation.get("plate_type") }}{% endif %}{% if r.validation.get("district_name") %} · {{ r.validation.get("district_name") }}{% endif %}</dd>
+      {% if r.validation.get("suggested_correction") %}<dt>Suggestion</dt><dd>{{ r.validation.get("suggested_correction") }}</dd>{% endif %}
+      {% if r.validation.get("readings") and r.validation.get("readings")|length > 1 %}<dt>Readings</dt><dd>{{ r.validation.get("readings")|join(" · ") }}</dd>{% endif %}
+      <dt>Why review</dt><dd>{% for reason in r.reasons %}<span class="tag">{{ reason }}</span>{% endfor %}</dd>
+      <dt>Request ID</dt><dd><code>{{ r.request_id }}</code> · plate {{ r.plate_index }} · {{ r.created_at.strftime("%Y-%m-%d %H:%M:%S") }} UTC</dd>
+      {% if r.review_state != "pending" %}<dt>Decision</dt><dd>{{ r.review_state }} → <strong>{{ r.final_text or "—" }}</strong> by {{ r.reviewed_by }}</dd>{% endif %}
+    </dl>
+    {% if r.review_state == "pending" %}
+    <form method="post" action="/dashboard/reviews/{{ r.id }}">
+      <label class="muted" for="t{{ r.id }}">Correct text</label>
+      <input id="t{{ r.id }}" type="text" name="corrected_text" value="{{ r.validation.get('suggested_correction') or r.predicted_text or '' }}" maxlength="16" autocomplete="off" spellcheck="false">
+      <button class="primary" name="action" value="approve" {{ '' if r.predicted_text else 'disabled' }}>Approve prediction</button>
+      <button name="action" value="correct">Save correction</button>
+      <button name="action" value="reject">Reject</button>
+    </form>
+    {% endif %}
+  </div>
+</section>
+{% endfor %}
+</main>
+</body>
+</html>
