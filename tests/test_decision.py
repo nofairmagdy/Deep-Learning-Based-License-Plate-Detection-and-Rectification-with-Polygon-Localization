@@ -15,10 +15,15 @@ def test_high_confidence_valid_plate_is_accepted():
     assert d.status is Status.ACCEPTED and d.reasons == []
 
 
-@pytest.mark.parametrize("conf,status,reason", [
-    (0.90, Status.ACCEPTED, None), (0.8999, Status.NEEDS_REVIEW, "medium_confidence"),
-    (0.50, Status.NEEDS_REVIEW, "medium_confidence"), (0.4999, Status.REJECTED, "low_confidence"),
-])
+@pytest.mark.parametrize(
+    "conf,status,reason",
+    [
+        (0.90, Status.ACCEPTED, None),
+        (0.8999, Status.NEEDS_REVIEW, "medium_confidence"),
+        (0.50, Status.NEEDS_REVIEW, "medium_confidence"),
+        (0.4999, Status.REJECTED, "low_confidence"),
+    ],
+)
 def test_threshold_boundaries(conf, status, reason):
     d = _decide("IN AB 1234", conf)
     assert d.status is status and (reason is None or reason in d.reasons)

@@ -4,6 +4,7 @@
 * ``TorchPlateBackend`` – the original thesis model (``research/model_fpn_str8.py``),
   kept as reference and fallback. PyTorch is imported lazily.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -57,11 +58,10 @@ class TorchPlateBackend:
         try:
             import torch
 
-            from research.model_fpn_str8 import WPODNet
+            self._model = load_torch_wpod(weights)
         except ImportError as exc:
             raise ModelUnavailableError(f"PyTorch backend requested but not importable: {exc}") from exc
         self._torch = torch
-        self._model = load_torch_wpod(weights)
 
     def forward(self, x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         with self._torch.no_grad():
@@ -130,6 +130,12 @@ class PlateDetector:
             # The affine output does not guarantee a corner order; fix it geometrically
             # so the rectified crop is never rotated or mirrored.
             quad, shift = geo.canonical_corner_order(corners[i] / max(scale, 1e-8))
-            out.append(PlateCandidate(quad=quad, score=float(scores[i]),
-                                      cell=(int(cells[i][0]), int(cells[i][1])), corner_order_shift=shift))
+            out.append(
+                PlateCandidate(
+                    quad=quad,
+                    score=float(scores[i]),
+                    cell=(int(cells[i][0]), int(cells[i][1])),
+                    corner_order_shift=shift,
+                )
+            )
         return out

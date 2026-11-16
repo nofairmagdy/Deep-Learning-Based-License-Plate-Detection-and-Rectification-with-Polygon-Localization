@@ -15,7 +15,9 @@ def test_local_roundtrip_with_random_private_keys(tmp_path):
         st.load(key)
 
 
-@pytest.mark.parametrize("key", ["../../etc/passwd", "/etc/passwd", "a.png", "0" * 32 + ".exe", "", "..%2f" + "0" * 32 + ".png"])
+@pytest.mark.parametrize(
+    "key", ["../../etc/passwd", "/etc/passwd", "a.png", "0" * 32 + ".exe", "", "..%2f" + "0" * 32 + ".png"]
+)
 def test_keys_cannot_escape_the_storage_root(tmp_path, key):
     with pytest.raises(StorageError):
         LocalImageStorage(tmp_path).load(key)

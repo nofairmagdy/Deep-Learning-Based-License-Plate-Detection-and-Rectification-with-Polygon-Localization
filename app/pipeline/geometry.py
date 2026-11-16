@@ -5,6 +5,7 @@
 the API image does not need it. ``tests/test_decoder_parity.py`` checks them
 against the thesis implementations.
 """
+
 from __future__ import annotations
 
 from typing import Literal
@@ -16,9 +17,7 @@ IMAGENET_MEAN = np.array((0.485, 0.456, 0.406), dtype=np.float32)
 IMAGENET_STD = np.array((0.229, 0.224, 0.225), dtype=np.float32)
 
 # Unit square corners in (u, v, 1): TL, TR, BR, BL — same as research BASE_GRID.
-BASE_GRID = np.array(
-    [[-0.5, -0.5, 1.0], [0.5, -0.5, 1.0], [0.5, 0.5, 1.0], [-0.5, 0.5, 1.0]], dtype=np.float32
-)
+BASE_GRID = np.array([[-0.5, -0.5, 1.0], [0.5, -0.5, 1.0], [0.5, 0.5, 1.0], [-0.5, 0.5, 1.0]], dtype=np.float32)
 
 ClampMode = Literal["thesis", "loss", "none"]
 

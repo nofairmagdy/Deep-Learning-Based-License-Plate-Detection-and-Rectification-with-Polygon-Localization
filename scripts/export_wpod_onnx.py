@@ -8,6 +8,7 @@ difference is reported. The script exits non-zero if the difference exceeds
 Usage:
     python scripts/export_wpod_onnx.py --weights W.pth --out models/wpod_fpn_s8.onnx [--images DIR]
 """
+
 from __future__ import annotations
 
 import argparse
@@ -46,18 +47,24 @@ def main() -> int:
     dummy = torch.zeros(1, 3, args.dim, args.dim)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     torch.onnx.export(
-        model, (dummy,), str(args.out),
-        input_names=["image"], output_names=["logits", "affines"],
+        model,
+        (dummy,),
+        str(args.out),
+        input_names=["image"],
+        output_names=["logits", "affines"],
         dynamic_axes={"image": {0: "batch"}, "logits": {0: "batch"}, "affines": {0: "batch"}},
-        opset_version=args.opset, dynamo=False,
+        opset_version=args.opset,
+        dynamo=False,
     )
     onnx.checker.check_model(onnx.load(str(args.out)))
 
     backend = OnnxPlateBackend(args.out)
     if args.images:
         files = sorted(args.images.glob("*.jpg"))[: args.num_images]
-        inputs = [geo.to_model_input(geo.letterbox_top_left(cv2.cvtColor(cv2.imread(str(f)), cv2.COLOR_BGR2RGB), args.dim)[0])
-                  for f in files]
+        inputs = [
+            geo.to_model_input(geo.letterbox_top_left(cv2.cvtColor(cv2.imread(str(f)), cv2.COLOR_BGR2RGB), args.dim)[0])
+            for f in files
+        ]
         source = f"{len(inputs)} images from {args.images.name}"
     else:
         rng = np.random.default_rng(0)
@@ -81,11 +88,17 @@ def main() -> int:
             max_corner = max(max_corner, float(np.abs(tc - oc).max()))
 
     report = {
-        "checkpoint": args.weights.name, "checkpoint_sha256": sha256(args.weights),
-        "onnx": str(args.out), "onnx_sha256": sha256(args.out), "onnx_bytes": args.out.stat().st_size,
-        "opset": args.opset, "torch": torch.__version__, "onnx_version": onnx.__version__,
+        "checkpoint": args.weights.name,
+        "checkpoint_sha256": sha256(args.weights),
+        "onnx": str(args.out),
+        "onnx_sha256": sha256(args.out),
+        "onnx_bytes": args.out.stat().st_size,
+        "opset": args.opset,
+        "torch": torch.__version__,
+        "onnx_version": onnx.__version__,
         "parity_inputs": source,
-        "max_abs_diff_logits": max_logit, "max_abs_diff_affines": max_aff,
+        "max_abs_diff_logits": max_logit,
+        "max_abs_diff_affines": max_aff,
         "max_abs_diff_plate_probability": max_prob,
         "same_top_cell": f"{same_cell}/{len(inputs)}",
         "max_abs_diff_decoded_corners_px_208_canvas": max_corner,

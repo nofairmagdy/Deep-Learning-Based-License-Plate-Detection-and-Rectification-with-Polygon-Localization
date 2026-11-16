@@ -1,4 +1,5 @@
 """POST /recognize through the real API + pipeline with fake model backends."""
+
 import io
 
 import numpy as np
@@ -20,8 +21,12 @@ def test_valid_plate_is_accepted(make_client, scene):
     assert r.status_code == 200
     assert body["status"] == "accepted" and body["plate_text"] == "IN AB 1234"
     assert body["ocr_confidence"] == 0.97 and body["format_valid"] is True and body["reasons"] == []
-    assert body["pipeline"] == {"vehicle_detected": True, "plate_detected": True,
-                                "rectification_successful": True, "ocr_successful": True}
+    assert body["pipeline"] == {
+        "vehicle_detected": True,
+        "plate_detected": True,
+        "rectification_successful": True,
+        "ocr_successful": True,
+    }
     assert body["review_id"] is None and body["retryable"] is False
     assert len(body["request_id"]) == 32 and r.headers["x-request-id"] == body["request_id"]
     assert body["processing_time_ms"] > 0
@@ -133,6 +138,7 @@ def test_low_resolution_plate_is_flagged_for_review(make_client):
 
 def test_blurry_plate_is_flagged_for_review(make_client, scene):
     import cv2
+
     img, quad = scene
     body = post(make_client([quad]), png_bytes(cv2.GaussianBlur(img, (41, 41), 15))).json()
     assert body["status"] == "needs_review" and "blurry" in body["reasons"]
@@ -205,6 +211,7 @@ def test_model_unavailable_returns_503_but_health_and_metrics_work(settings):
 def test_unexpected_error_returns_500_with_request_id(make_client, scene):
     img, quad = scene
     from fastapi.testclient import TestClient
+
     app = make_client([quad], FakeOcr([RuntimeError("boom")])).app
     r = post(TestClient(app, raise_server_exceptions=False), png_bytes(img))  # let the app's handler answer
     assert r.status_code == 500 and r.json()["error"] == "internal_error" and "boom" not in r.text
@@ -231,6 +238,7 @@ def test_metrics_expose_stage_latency_and_outcomes(make_client, scene):
 
 def test_plate_text_is_not_logged_by_default(make_client, scene, caplog):
     import logging
+
     img, quad = scene
     client = make_client([quad])
     with caplog.at_level(logging.INFO):

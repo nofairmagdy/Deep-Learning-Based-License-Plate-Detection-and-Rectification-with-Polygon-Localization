@@ -1,5 +1,6 @@
 """OllamaOcrEngine against a mocked HTTP transport that follows the documented
 /api/generate schema (response, logprobs[{token, logprob, bytes}], total_duration)."""
+
 import json
 import math
 
@@ -7,8 +8,14 @@ import httpx
 import numpy as np
 import pytest
 
-from app.models.ocr_engine import (OcrError, OcrTimeoutError, OcrUnavailableError, OllamaOcrEngine, clean_ocr_text,
-                                   confidence_from_logprobs)
+from app.models.ocr_engine import (
+    OcrError,
+    OcrTimeoutError,
+    OcrUnavailableError,
+    OllamaOcrEngine,
+    clean_ocr_text,
+    confidence_from_logprobs,
+)
 
 CROP = np.full((96, 400, 3), 200, np.uint8)
 
@@ -27,20 +34,29 @@ async def test_success_with_logprobs_sends_expected_request():
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen.update(json.loads(request.content))
-        return httpx.Response(200, json={"model": "qwen2.5vl:3b", "response": "IN-AB 1234\n", "done": True,
-                                         "total_duration": 1_500_000_000,
-                                         "logprobs": lp(("IN", 0.99), ("-", 0.999), ("AB", 0.8), (" ", 0.999), ("1234", 0.95))})
+        return httpx.Response(
+            200,
+            json={
+                "model": "qwen2.5vl:3b",
+                "response": "IN-AB 1234\n",
+                "done": True,
+                "total_duration": 1_500_000_000,
+                "logprobs": lp(("IN", 0.99), ("-", 0.999), ("AB", 0.8), (" ", 0.999), ("1234", 0.95)),
+            },
+        )
 
     r = await engine(handler).read(CROP)
     assert r.text == "IN-AB 1234" and r.readable and r.duration_ms == 1500
-    assert r.confidence == pytest.approx(0.8)                      # weakest character token
+    assert r.confidence == pytest.approx(0.8)  # weakest character token
     assert r.mean_token_confidence == pytest.approx((0.99 * 0.8 * 0.95) ** (1 / 3))
     assert seen["model"] == "qwen2.5vl:3b" and seen["stream"] is False and seen["logprobs"] is True
     assert seen["options"]["temperature"] == 0 and len(seen["images"]) == 1
 
 
 async def test_mean_metric_is_configurable():
-    handler = lambda _: httpx.Response(200, json={"response": "M-A 1", "logprobs": lp(("M", 0.5), ("A", 1.0), ("1", 1.0))})  # noqa: E731
+    handler = lambda _: httpx.Response(
+        200, json={"response": "M-A 1", "logprobs": lp(("M", 0.5), ("A", 1.0), ("1", 1.0))}
+    )  # noqa: E731
     r = await engine(handler, confidence_metric="mean").read(CROP)
     assert r.confidence == pytest.approx(0.5 ** (1 / 3))
 
@@ -51,7 +67,9 @@ async def test_missing_logprobs_gives_no_confidence():
 
 
 async def test_unreadable_marker():
-    r = await engine(lambda _: httpx.Response(200, json={"response": "UNREADABLE", "logprobs": lp(("UNREADABLE", 0.9))})).read(CROP)
+    r = await engine(
+        lambda _: httpx.Response(200, json={"response": "UNREADABLE", "logprobs": lp(("UNREADABLE", 0.9))})
+    ).read(CROP)
     assert not r.readable and r.text == "" and r.confidence is None
 
 

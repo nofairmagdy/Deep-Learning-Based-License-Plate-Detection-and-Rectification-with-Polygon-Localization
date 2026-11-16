@@ -17,3 +17,12 @@ filterwarnings = ["ignore::DeprecationWarning"]
 line-length = 120
 target-version = "py311"
 extend-exclude = ["research"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E731", "B008", "UP042", "B905"]  # lambdas in tests; FastAPI Depends()/File() defaults
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/*" = ["E402"]
+"benchmarks/*" = ["E402"]
+"tests/*" = ["E402"]

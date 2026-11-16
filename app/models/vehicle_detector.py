@@ -6,6 +6,7 @@ and run here with plain NumPy pre/post-processing, so the API image needs neithe
 PyTorch nor Ultralytics. ``crop_for_plate_search`` reproduces the thesis crop
 heuristic (pad the box, drop the top 10 % where plates do not occur).
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -101,7 +102,9 @@ class VehicleDetector:
         if not mask.any():
             return []
         p, scores, best = pred[mask, :4], scores[mask], best[mask]
-        boxes = np.stack([p[:, 0] - p[:, 2] / 2, p[:, 1] - p[:, 3] / 2, p[:, 0] + p[:, 2] / 2, p[:, 1] + p[:, 3] / 2], axis=1)
+        boxes = np.stack(
+            [p[:, 0] - p[:, 2] / 2, p[:, 1] - p[:, 3] / 2, p[:, 0] + p[:, 2] / 2, p[:, 1] + p[:, 3] / 2], axis=1
+        )
         boxes[:, [0, 2]] = np.clip((boxes[:, [0, 2]] - padx) / r, 0, w)
         boxes[:, [1, 3]] = np.clip((boxes[:, [1, 3]] - pady) / r, 0, h)
         keep = _nms(boxes, scores, self.nms_iou)  # class-agnostic: a car is one vehicle even if also scored as truck

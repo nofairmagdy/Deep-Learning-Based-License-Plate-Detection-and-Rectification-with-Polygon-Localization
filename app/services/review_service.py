@@ -1,5 +1,6 @@
 """Human-in-the-loop review: store uncertain predictions, list them, record the
 reviewer's decision with an audit trail. Every record is keyed by request ID."""
+
 from __future__ import annotations
 
 import logging
@@ -8,7 +9,7 @@ from datetime import timedelta
 
 import cv2
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import sessionmaker
 
 from app.core.metrics import Metrics
 from app.database.models import RecognitionRecord, ReviewAudit, utcnow
@@ -31,16 +32,27 @@ class ReviewNotFound(LookupError):
 
 
 class ReviewService:
-    def __init__(self, session_factory: sessionmaker, storage: ImageStorage, metrics: Metrics | None = None,
-                 extra_district_codes: tuple[str, ...] = ()) -> None:
+    def __init__(
+        self,
+        session_factory: sessionmaker,
+        storage: ImageStorage,
+        metrics: Metrics | None = None,
+        extra_district_codes: tuple[str, ...] = (),
+    ) -> None:
         self._sf = session_factory
         self.storage = storage
         self.metrics = metrics
         self._extra = extra_district_codes
 
     # ---------------------------------------------------------------- writing
-    def record_result(self, request_id: str, plate_index: int, plate: PlateResult,
-                      original_image: bytes | None = None, original_ext: str = "jpg") -> int:
+    def record_result(
+        self,
+        request_id: str,
+        plate_index: int,
+        plate: PlateResult,
+        original_image: bytes | None = None,
+        original_ext: str = "jpg",
+    ) -> int:
         """Persist one plate result. Returns the record id."""
         crop_key = image_key = None
         if plate.rectified is not None:
@@ -57,13 +69,20 @@ class ReviewService:
             validation["readings"] = [r.canonical for r in v.readings]
         needs_review = plate.decision.status is Status.NEEDS_REVIEW
         rec = RecognitionRecord(
-            request_id=request_id, plate_index=plate_index, status=plate.decision.status.value,
-            reasons=list(plate.decision.reasons), predicted_text=plate.plate_text,
+            request_id=request_id,
+            plate_index=plate_index,
+            status=plate.decision.status.value,
+            reasons=list(plate.decision.reasons),
+            predicted_text=plate.plate_text,
             ocr_raw_text=plate.ocr.text if plate.ocr else None,
             ocr_confidence=plate.ocr.confidence if plate.ocr else None,
-            format_valid=bool(v and v.format_valid), validation=validation, quality=dict(plate.quality),
-            detection_score=plate.detection_score, polygon=[[round(float(x), 1), round(float(y), 1)] for x, y in plate.quad],
-            crop_key=crop_key, image_key=image_key,
+            format_valid=bool(v and v.format_valid),
+            validation=validation,
+            quality=dict(plate.quality),
+            detection_score=plate.detection_score,
+            polygon=[[round(float(x), 1), round(float(y), 1)] for x, y in plate.quad],
+            crop_key=crop_key,
+            image_key=image_key,
             review_state="pending" if needs_review else None,
             final_text=plate.plate_text if plate.decision.status is Status.ACCEPTED else None,
         )
@@ -75,8 +94,9 @@ class ReviewService:
         log.info("review_record_created", extra={"record_id": rid, "review_state": rec.review_state})
         return rid
 
-    def decide(self, record_id: int, action: str, reviewer: str, corrected_text: str | None = None,
-               note: str | None = None) -> RecognitionRecord:
+    def decide(
+        self, record_id: int, action: str, reviewer: str, corrected_text: str | None = None, note: str | None = None
+    ) -> RecognitionRecord:
         if action not in ACTIONS:
             raise ReviewError(f"action must be one of {ACTIONS}")
         with self._sf() as s:
@@ -103,8 +123,17 @@ class ReviewService:
             else:
                 rec.final_text, rec.final_format_valid, rec.review_state = None, None, "rejected"
             rec.reviewed_by, rec.reviewed_at = reviewer, utcnow()
-            s.add(ReviewAudit(record_id=rec.id, request_id=rec.request_id, reviewer=reviewer, action=action,
-                              previous_text=previous, new_text=rec.final_text, note=(note or None)))
+            s.add(
+                ReviewAudit(
+                    record_id=rec.id,
+                    request_id=rec.request_id,
+                    reviewer=reviewer,
+                    action=action,
+                    previous_text=previous,
+                    new_text=rec.final_text,
+                    note=(note or None),
+                )
+            )
             s.commit()
             s.refresh(rec)
             _ = rec.audits
@@ -112,8 +141,15 @@ class ReviewService:
             self.metrics.review_decisions.labels(decision=rec.review_state).inc()
         self._refresh_pending()
         # No plate text in logs: the audit table holds it.
-        log.info("review_decision_recorded", extra={"record_id": record_id, "decision": rec.review_state,
-                                                    "reviewer": reviewer, "review_request_id": rec.request_id})
+        log.info(
+            "review_decision_recorded",
+            extra={
+                "record_id": record_id,
+                "decision": rec.review_state,
+                "reviewer": reviewer,
+                "review_request_id": rec.request_id,
+            },
+        )
         return rec
 
     # ---------------------------------------------------------------- reading
@@ -127,8 +163,13 @@ class ReviewService:
 
     def by_request(self, request_id: str) -> list[RecognitionRecord]:
         with self._sf() as s:
-            rows = list(s.scalars(select(RecognitionRecord).where(RecognitionRecord.request_id == request_id)
-                                  .order_by(RecognitionRecord.plate_index)))
+            rows = list(
+                s.scalars(
+                    select(RecognitionRecord)
+                    .where(RecognitionRecord.request_id == request_id)
+                    .order_by(RecognitionRecord.plate_index)
+                )
+            )
             for r in rows:
                 _ = r.audits
             return rows
@@ -144,8 +185,14 @@ class ReviewService:
 
     def pending_count(self) -> int:
         with self._sf() as s:
-            return int(s.scalar(select(func.count()).select_from(RecognitionRecord)
-                                .where(RecognitionRecord.review_state == "pending")) or 0)
+            return int(
+                s.scalar(
+                    select(func.count())
+                    .select_from(RecognitionRecord)
+                    .where(RecognitionRecord.review_state == "pending")
+                )
+                or 0
+            )
 
     def load_image(self, record_id: int, which: str = "crop") -> bytes:
         rec = self.get(record_id)
@@ -164,9 +211,12 @@ class ReviewService:
             return 0
         cutoff, n = utcnow() - timedelta(days=retention_days), 0
         with self._sf() as s:
-            rows = s.scalars(select(RecognitionRecord).where(
-                RecognitionRecord.created_at < cutoff,
-                (RecognitionRecord.crop_key.is_not(None)) | (RecognitionRecord.image_key.is_not(None))))
+            rows = s.scalars(
+                select(RecognitionRecord).where(
+                    RecognitionRecord.created_at < cutoff,
+                    (RecognitionRecord.crop_key.is_not(None)) | (RecognitionRecord.image_key.is_not(None)),
+                )
+            )
             for rec in rows:
                 for attr in ("crop_key", "image_key"):
                     key = getattr(rec, attr)

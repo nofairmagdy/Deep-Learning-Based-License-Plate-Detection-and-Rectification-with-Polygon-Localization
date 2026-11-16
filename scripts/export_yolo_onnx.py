@@ -6,6 +6,7 @@ Requires ``pip install ultralytics`` (AGPL-3.0). Only needed for export, not for
 Usage:
     python scripts/export_yolo_onnx.py --model yolov8n.pt --out models/yolov8n.onnx [--images DIR]
 """
+
 from __future__ import annotations
 
 import argparse
@@ -23,7 +24,8 @@ from app.models.vehicle_detector import VehicleDetector  # noqa: E402
 
 
 def iou(a, b) -> float:
-    ix = max(0.0, min(a[2], b[2]) - max(a[0], b[0])); iy = max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
+    ix = max(0.0, min(a[2], b[2]) - max(a[0], b[0]))
+    iy = max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
     u = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - ix * iy
     return ix * iy / u if u > 0 else 0.0
 
@@ -68,14 +70,18 @@ def main() -> int:
             areas = (ref[:, 2] - ref[:, 0]) * (ref[:, 3] - ref[:, 1])
             m = mine[0]
             v = iou(ref[areas.argmax()], (m.x1, m.y1, m.x2, m.y2))
-            ious.append(v); agree += v >= 0.9
+            ious.append(v)
+            agree += v >= 0.9
         elif len(ref):
             only_ref += 1
         elif mine:
             only_onnx += 1
     report = {
-        "model": args.model, "images": len(files), "both_detect": both,
-        "only_ultralytics": only_ref, "only_onnx_wrapper": only_onnx,
+        "model": args.model,
+        "images": len(files),
+        "both_detect": both,
+        "only_ultralytics": only_ref,
+        "only_onnx_wrapper": only_onnx,
         "largest_box_iou_mean": round(float(np.mean(ious)), 4) if ious else None,
         "largest_box_iou_ge_0.9": int(agree),
         "median_ms_ultralytics_torch": round(float(np.median(t_ref[5:]) * 1e3), 1),

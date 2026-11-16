@@ -1,4 +1,5 @@
 """The NumPy serving decoder must reproduce the thesis PyTorch decoders exactly."""
+
 import numpy as np
 import pytest
 
@@ -21,7 +22,8 @@ def maps():
 def test_thesis_clamp_matches_decoding_top_k(maps):
     prob, aff = maps
     ref_c, ref_s, ref_cells = research_topk.decode_affine_to_corners(
-        torch.from_numpy(aff), torch.from_numpy(prob), stride=8, plate_ch=0, clamp_scale=True, topk=10)
+        torch.from_numpy(aff), torch.from_numpy(prob), stride=8, plate_ch=0, clamp_scale=True, topk=10
+    )
     c, s, cells = geo.decode_topk(prob[0, 0], aff[0], 8, 10, "thesis")
     np.testing.assert_allclose(c, ref_c[0].numpy(), atol=1e-4)
     np.testing.assert_allclose(s, ref_s[0].numpy(), atol=1e-6)
@@ -38,7 +40,8 @@ def test_loss_clamp_matches_original_decoding(maps):
 def test_no_clamp_matches_top_k_without_clamping(maps):
     prob, aff = maps
     ref_c, _, _ = research_topk.decode_affine_to_corners(
-        torch.from_numpy(aff), torch.from_numpy(prob), stride=8, clamp_scale=False, topk=5)
+        torch.from_numpy(aff), torch.from_numpy(prob), stride=8, clamp_scale=False, topk=5
+    )
     c, _, _ = geo.decode_topk(prob[0, 0], aff[0], 8, 5, "none")
     np.testing.assert_allclose(c, ref_c[0].numpy(), atol=1e-4)
 
@@ -50,7 +53,14 @@ def test_letterbox_matches_research_inference():
     h, w = img.shape[:2]
     scale = 208 / max(h, w)  # research/infer_top_k.py: letterbox_top_left
     nh, nw = int(round(h * scale)), int(round(w * scale))
-    ref = cv2.copyMakeBorder(cv2.resize(img, (nw, nh), interpolation=cv2.INTER_LINEAR), 0, 208 - nh, 0, 208 - nw,
-                             cv2.BORDER_CONSTANT, value=(0, 0, 0))
+    ref = cv2.copyMakeBorder(
+        cv2.resize(img, (nw, nh), interpolation=cv2.INTER_LINEAR),
+        0,
+        208 - nh,
+        0,
+        208 - nw,
+        cv2.BORDER_CONSTANT,
+        value=(0, 0, 0),
+    )
     canvas, s = geo.letterbox_top_left(img, 208)
     assert s == scale and np.array_equal(canvas, ref)

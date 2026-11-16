@@ -4,16 +4,17 @@ SQLAlchemy keeps the code database-agnostic: SQLite for local/Docker use (one fi
 no extra service), PostgreSQL in AWS by changing ``ALPR_DATABASE_URL``.
 Images are never stored in the database, only storage keys.
 """
+
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
 def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Base(DeclarativeBase):
@@ -49,8 +50,9 @@ class RecognitionRecord(Base):
     reviewed_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
-    audits: Mapped[list["ReviewAudit"]] = relationship(back_populates="record", cascade="all, delete-orphan",
-                                                        order_by="ReviewAudit.id")
+    audits: Mapped[list[ReviewAudit]] = relationship(
+        back_populates="record", cascade="all, delete-orphan", order_by="ReviewAudit.id"
+    )
 
 
 class ReviewAudit(Base):

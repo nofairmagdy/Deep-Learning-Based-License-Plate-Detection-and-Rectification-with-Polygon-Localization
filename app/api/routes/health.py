@@ -33,8 +33,10 @@ async def health(response: Response, state: AppState = Depends(get_state)) -> di
         "status": status,
         "components": {
             "plate_detector": {"loaded": detectors_ok and "plate_detector" not in state.model_errors},
-            "vehicle_detector": {"loaded": bool(state.pipeline and state.pipeline.vehicle_detector is not None),
-                                 "enabled": state.settings.vehicle_detection_enabled},
+            "vehicle_detector": {
+                "loaded": bool(state.pipeline and state.pipeline.vehicle_detector is not None),
+                "enabled": state.settings.vehicle_detection_enabled,
+            },
             "ocr": {"backend": state.settings.ocr_backend, "model": state.settings.ollama_model, **ocr},
             "database": {"reachable": db_ok},
         },

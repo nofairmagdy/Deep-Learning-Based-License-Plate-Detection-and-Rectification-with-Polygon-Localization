@@ -5,6 +5,7 @@ CPU-bound stages run in a worker thread; OCR is an async HTTP call. The pipeline
 never raises for "nothing found" situations; those are reported in the result.
 Only infrastructure failures of the detectors raise (``ModelUnavailableError``).
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -115,9 +116,16 @@ class RecognitionPipeline:
         w, h = geo.quad_side_lengths(quad)
         area = geo.quad_area(quad)
         aspect = w / max(h, 1e-6)
-        outside = int(np.sum((quad[:, 0] < 0) | (quad[:, 1] < 0) | (quad[:, 0] > width - 1) | (quad[:, 1] > height - 1)))
-        info = {"width_px": round(w, 1), "height_px": round(h, 1), "area_px": round(area, 1),
-                "aspect_ratio": round(aspect, 2), "corners_outside_image": outside}
+        outside = int(
+            np.sum((quad[:, 0] < 0) | (quad[:, 1] < 0) | (quad[:, 0] > width - 1) | (quad[:, 1] > height - 1))
+        )
+        info = {
+            "width_px": round(w, 1),
+            "height_px": round(h, 1),
+            "area_px": round(area, 1),
+            "aspect_ratio": round(aspect, 2),
+            "corners_outside_image": outside,
+        }
         if not np.all(np.isfinite(quad)) or not geo.is_convex(quad) or area <= 0:
             return False, info, ["invalid_polygon"]
         if area < self.s.min_plate_area_px or h < 2 or w < 2:
@@ -188,8 +196,13 @@ class RecognitionPipeline:
                 self._fail("rectification", p.quality_flags[0])
                 continue
             size = geo.rectify_output_size(
-                p.quad, self.s.rectify_mode, (self.s.rectify_fixed_width, self.s.rectify_fixed_height),
-                self.s.rectify_target_height, self.s.rectify_min_aspect, self.s.rectify_max_aspect)
+                p.quad,
+                self.s.rectify_mode,
+                (self.s.rectify_fixed_width, self.s.rectify_fixed_height),
+                self.s.rectify_target_height,
+                self.s.rectify_min_aspect,
+                self.s.rectify_max_aspect,
+            )
             try:
                 p.rectified = geo.rectify(image_rgb, p.quad, size)
             except Exception:  # cv2.error on degenerate input
@@ -234,9 +247,13 @@ class RecognitionPipeline:
             t = time.perf_counter()
             p.validation = validate_plate(p.ocr.text, self.s.extra_district_code_tuple)
             p.decision = decide(
-                ocr_confidence=p.ocr.confidence, validation=p.validation, quality_flags=p.quality_flags,
-                accept_threshold=self.s.accept_threshold, review_threshold=self.s.review_threshold,
-                missing_confidence_policy=self.s.missing_confidence_policy)
+                ocr_confidence=p.ocr.confidence,
+                validation=p.validation,
+                quality_flags=p.quality_flags,
+                accept_threshold=self.s.accept_threshold,
+                review_threshold=self.s.review_threshold,
+                missing_confidence_policy=self.s.missing_confidence_policy,
+            )
             self._stage_done(result, "validation", t)
 
         total = time.perf_counter() - started
@@ -247,9 +264,12 @@ class RecognitionPipeline:
                 self.metrics.results.labels(status=p.decision.status.value).inc()
             if not result.plates:
                 self.metrics.results.labels(status="no_plate").inc()
-        extra = {"plates": len(result.plates), "vehicles": len(result.vehicles),
-                 "statuses": [p.decision.status.value for p in result.plates],
-                 "duration_ms": result.timings_ms["total"]}
+        extra = {
+            "plates": len(result.plates),
+            "vehicles": len(result.vehicles),
+            "statuses": [p.decision.status.value for p in result.plates],
+            "duration_ms": result.timings_ms["total"],
+        }
         if self.s.log_plate_text:
             extra["plate_texts"] = [p.plate_text for p in result.plates]
         log.info("recognition_completed", extra=extra)

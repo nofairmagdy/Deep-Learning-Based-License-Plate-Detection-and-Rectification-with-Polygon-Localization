@@ -1,0 +1,7 @@
+# Model export, parity checks and the PyTorch fallback backend (ALPR_INFERENCE_BACKEND=torch).
+# Install the CPU build of torch if you have no GPU:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+-r requirements.txt
+torch==2.15.0
+onnx==1.23.2
+ultralytics==8.4.215   # AGPL-3.0; only used by scripts/export_yolo_onnx.py

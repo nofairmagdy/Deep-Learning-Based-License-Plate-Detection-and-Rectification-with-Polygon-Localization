@@ -7,6 +7,7 @@ Images: set ALPR_BENCH_IMAGES to a folder of .jpg files; otherwise synthetic sce
 are generated. Users send requests back-to-back (no think time) to find the
 throughput ceiling. A response counts as a failure when the HTTP status is not 200.
 """
+
 from __future__ import annotations
 
 import os
@@ -43,8 +44,9 @@ class RecognizeUser(HttpUser):
     @task
     def recognize(self) -> None:
         data = random.choice(PAYLOADS)
-        with self.client.post("/recognize", files={"file": ("car.jpg", data, "image/jpeg")},
-                              catch_response=True, name="POST /recognize") as resp:
+        with self.client.post(
+            "/recognize", files={"file": ("car.jpg", data, "image/jpeg")}, catch_response=True, name="POST /recognize"
+        ) as resp:
             if resp.status_code != 200:
                 resp.failure(f"HTTP {resp.status_code}")
             else:

@@ -6,6 +6,7 @@ Numbers measured against this stub say nothing about Qwen2.5-VL latency or accur
 
     STUB_DELAY_MS=0 uvicorn benchmarks.stub_ollama:app --port 11435
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -28,8 +29,13 @@ async def tags() -> dict:
 async def generate(request: Request) -> dict:
     body = await request.json()
     await asyncio.sleep(DELAY)
-    out = {"model": body.get("model", "stub"), "response": "".join(t for t, _ in TOKENS), "done": True,
-           "done_reason": "stop", "total_duration": int(DELAY * 1e9)}
+    out = {
+        "model": body.get("model", "stub"),
+        "response": "".join(t for t, _ in TOKENS),
+        "done": True,
+        "done_reason": "stop",
+        "total_duration": int(DELAY * 1e9),
+    }
     if body.get("logprobs"):
         out["logprobs"] = [{"token": t, "logprob": math.log(p), "bytes": list(t.encode())} for t, p in TOKENS]
     return out

@@ -1,5 +1,6 @@
 """Shared fixtures. API tests use the real pipeline, API, validation, decision and
 review code with *fake model backends*, so they need no model files and no Ollama."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -71,10 +72,17 @@ class FakeOcr:
 @pytest.fixture
 def settings(tmp_path) -> Settings:
     return Settings(
-        _env_file=None, environment="test", log_level="WARNING", log_json=False,
-        database_url=f"sqlite:///{tmp_path / 'alpr.db'}", storage_dir=tmp_path / "images",
-        review_password=REVIEW_AUTH[1], vehicle_detection_enabled=True, max_plates_per_vehicle=2,
-        wpod_onnx_path=tmp_path / "missing.onnx", yolo_onnx_path=tmp_path / "missing-yolo.onnx",
+        _env_file=None,
+        environment="test",
+        log_level="WARNING",
+        log_json=False,
+        database_url=f"sqlite:///{tmp_path / 'alpr.db'}",
+        storage_dir=tmp_path / "images",
+        review_password=REVIEW_AUTH[1],
+        vehicle_detection_enabled=True,
+        max_plates_per_vehicle=2,
+        wpod_onnx_path=tmp_path / "missing.onnx",
+        yolo_onnx_path=tmp_path / "missing-yolo.onnx",
     )
 
 
@@ -122,9 +130,24 @@ def jpg_bytes(image_rgb: np.ndarray) -> bytes:
 
 
 def ocr(text: str, confidence: float | None) -> OcrResult:
-    return OcrResult(text=text, confidence=confidence, min_token_confidence=confidence,
-                     mean_token_confidence=confidence, readable=bool(text))
+    return OcrResult(
+        text=text,
+        confidence=confidence,
+        min_token_confidence=confidence,
+        mean_token_confidence=confidence,
+        readable=bool(text),
+    )
 
 
-__all__ = ["FakeOcr", "FakePlateDetector", "FakeVehicleDetector", "OcrTimeoutError", "OcrUnavailableError",
-           "REVIEW_AUTH", "MODELS_DIR", "jpg_bytes", "ocr", "png_bytes"]
+__all__ = [
+    "FakeOcr",
+    "FakePlateDetector",
+    "FakeVehicleDetector",
+    "OcrTimeoutError",
+    "OcrUnavailableError",
+    "REVIEW_AUTH",
+    "MODELS_DIR",
+    "jpg_bytes",
+    "ocr",
+    "png_bytes",
+]

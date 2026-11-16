@@ -1,5 +1,6 @@
 """Application settings. Every value can be overridden with an ``ALPR_``-prefixed
 environment variable (or a ``.env`` file); nothing here requires a code change."""
+
 from __future__ import annotations
 
 from functools import lru_cache
@@ -35,6 +36,11 @@ class Settings(BaseSettings):
     # "loss":   clamp as research/losses.py and research/decoding.py (x-scale and y-scale >= 0)
     # "none":   no clamping
     decoder_clamp: Literal["thesis", "loss", "none"] = "loss"
+
+    # Where to fetch missing model files from at startup: s3://bucket/prefix or https://host/path.
+    model_source: str = ""
+    wpod_onnx_sha256: str = ""
+    yolo_onnx_sha256: str = ""
 
     # --- vehicle detector (YOLOv8, ONNX) --------------------------------------
     vehicle_detection_enabled: bool = True
@@ -101,6 +107,12 @@ class Settings(BaseSettings):
 
     # --- persistence -------------------------------------------------------------------
     database_url: str = "sqlite:///./data/alpr.db"
+    # Alternative to database_url for PostgreSQL (lets the password come from a secret store).
+    db_host: str = ""
+    db_port: int = 5432
+    db_name: str = "alpr"
+    db_user: str = "alpr"
+    db_password: str = ""
     storage_backend: Literal["local", "s3"] = "local"
     storage_dir: Path = Path("data/images")
     s3_bucket: str = ""
@@ -116,12 +128,23 @@ class Settings(BaseSettings):
     review_password: str = ""  # empty = review endpoints disabled
 
     @model_validator(mode="after")
-    def _check_thresholds(self) -> "Settings":
+    def _check_thresholds(self) -> Settings:
         if self.review_threshold > self.accept_threshold:
             raise ValueError("ALPR_REVIEW_THRESHOLD must not exceed ALPR_ACCEPT_THRESHOLD")
         if self.storage_backend == "s3" and not self.s3_bucket:
             raise ValueError("ALPR_S3_BUCKET is required when ALPR_STORAGE_BACKEND=s3")
         return self
+
+    @property
+    def effective_database_url(self) -> str:
+        if self.db_host:
+            from urllib.parse import quote_plus
+
+            return (
+                f"postgresql+psycopg://{quote_plus(self.db_user)}:{quote_plus(self.db_password)}"
+                f"@{self.db_host}:{self.db_port}/{self.db_name}"
+            )
+        return self.database_url
 
     @property
     def extra_district_code_tuple(self) -> tuple[str, ...]:

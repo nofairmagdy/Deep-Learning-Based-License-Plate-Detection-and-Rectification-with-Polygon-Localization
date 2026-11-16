@@ -1,5 +1,6 @@
 """Synthetic test images. No real licence plates are stored in this repository
 (plates are personal data); tests draw their own."""
+
 from __future__ import annotations
 
 import cv2
@@ -12,12 +13,20 @@ def draw_plate(text: str = "IN AB 1234", width: int = 260, height: int = 55) -> 
     cv2.rectangle(img, (0, 0), (width - 1, height - 1), (20, 20, 20), 2)
     cv2.rectangle(img, (2, 2), (int(width * 0.085), height - 3), (0, 51, 153), -1)
     scale = height / 42.0
-    cv2.putText(img, text, (int(width * 0.11), int(height * 0.74)), cv2.FONT_HERSHEY_DUPLEX, scale, (15, 15, 15), 2, cv2.LINE_AA)
+    cv2.putText(
+        img, text, (int(width * 0.11), int(height * 0.74)), cv2.FONT_HERSHEY_DUPLEX, scale, (15, 15, 15), 2, cv2.LINE_AA
+    )
     return img
 
 
-def scene_with_plate(text: str = "IN AB 1234", size: tuple[int, int] = (640, 480), plate_width: int = 220,
-                     angle_deg: float = 0.0, center: tuple[int, int] | None = None, seed: int = 0):
+def scene_with_plate(
+    text: str = "IN AB 1234",
+    size: tuple[int, int] = (640, 480),
+    plate_width: int = 220,
+    angle_deg: float = 0.0,
+    center: tuple[int, int] | None = None,
+    seed: int = 0,
+):
     """A grey 'vehicle rear' with one plate. Returns (RGB image, plate quad TL,TR,BR,BL)."""
     w, h = size
     rng = np.random.default_rng(seed)

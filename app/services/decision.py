@@ -8,6 +8,7 @@ needs_review  everything in between: medium confidence, ambiguity, unknown distr
 rejected      no usable reading: confidence below the review threshold, OCR could
               not read the plate, or OCR failed
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -52,9 +53,20 @@ def decide(
 
     if not validation.format_valid:
         reasons.append("invalid_format")
-    reasons.extend(f for f in validation.flags if f in {
-        "unknown_district", "ambiguous_segmentation", "suspicious_letter_combination",
-        "special_format", "country_code_removed", "separator_ignored", "correction_suggested"})
+    reasons.extend(
+        f
+        for f in validation.flags
+        if f
+        in {
+            "unknown_district",
+            "ambiguous_segmentation",
+            "suspicious_letter_combination",
+            "special_format",
+            "country_code_removed",
+            "separator_ignored",
+            "correction_suggested",
+        }
+    )
     reasons.extend(quality_flags)
 
     reasons = list(dict.fromkeys(reasons))

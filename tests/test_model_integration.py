@@ -1,5 +1,6 @@
 """Tests against the real model files. Skipped automatically when models/ is empty
 (e.g. in CI without artifacts). Images are synthetic; see tests/synthetic.py."""
+
 import numpy as np
 import pytest
 
@@ -16,7 +17,10 @@ WPOD_ONNX = MODELS_DIR / "wpod_fpn_s8.onnx"
 WPOD_PTH = MODELS_DIR / "wpod_fpn_s8.pth"
 YOLO_ONNX = MODELS_DIR / "yolov8n.onnx"
 
-pytestmark = [pytest.mark.integration, pytest.mark.skipif(not WPOD_ONNX.is_file(), reason="models/wpod_fpn_s8.onnx missing")]
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.skipif(not WPOD_ONNX.is_file(), reason="models/wpod_fpn_s8.onnx missing"),
+]
 
 
 @pytest.fixture(scope="module")

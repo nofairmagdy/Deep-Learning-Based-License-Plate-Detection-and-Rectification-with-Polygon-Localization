@@ -1,0 +1,66 @@
+# Local stack: API + Ollama (CPU). Usage:
+#   cp .env.example .env   # set ALPR_REVIEW_PASSWORD
+#   put wpod_fpn_s8.onnx and yolov8n.onnx into ./models
+#   docker compose up --build
+# GPU for OCR:  docker compose -f docker-compose.yml -f docker/docker-compose.gpu.yml up --build
+name: alpr
+
+services:
+  api:
+    build: .
+    image: alpr-api:local
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      ALPR_OLLAMA_URL: http://ollama:11434
+      ALPR_DATABASE_URL: sqlite:////app/data/alpr.db
+      ALPR_STORAGE_DIR: /app/data/images
+      ALPR_WPOD_ONNX_PATH: /app/models/wpod_fpn_s8.onnx
+      ALPR_YOLO_ONNX_PATH: /app/models/yolov8n.onnx
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./models:/app/models:ro
+      - alpr-data:/app/data
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  ollama:
+    image: ollama/ollama:latest   # pin a version tag for reproducible deployments
+    volumes:
+      - ollama-models:/root/.ollama
+    environment:
+      OLLAMA_KEEP_ALIVE: 30m
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+    # Not published to the host: only the API talks to it.
+
+  # One-shot: downloads the OCR model (about 3.2 GB) into the ollama-models volume.
+  ollama-pull:
+    image: ollama/ollama:latest
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["ollama", "pull", "${ALPR_OLLAMA_MODEL:-qwen2.5vl:3b}"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: "no"
+
+volumes:
+  alpr-data:
+  ollama-models:

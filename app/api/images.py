@@ -1,5 +1,6 @@
 """Upload validation and decoding. Everything about the file is checked from its
 bytes; the client-supplied filename and content type are never trusted."""
+
 from __future__ import annotations
 
 import io
@@ -35,8 +36,9 @@ def decode_image(data: bytes, max_pixels: int, min_side: int) -> tuple[np.ndarra
         probe = Image.open(io.BytesIO(data))
         fmt = probe.format
     except (UnidentifiedImageError, OSError, ValueError):
-        raise UploadError(415, "unsupported_media_type",
-                          "file is not a supported image (JPEG, PNG, WebP or BMP)") from None
+        raise UploadError(
+            415, "unsupported_media_type", "file is not a supported image (JPEG, PNG, WebP or BMP)"
+        ) from None
     if fmt not in ALLOWED_FORMATS:
         raise UploadError(415, "unsupported_media_type", f"image format {fmt} is not supported (JPEG, PNG, WebP, BMP)")
     w, h = probe.size

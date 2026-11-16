@@ -10,6 +10,7 @@ The confidence is the model's own token probability. It is NOT calibrated: 0.9
 does not mean "correct 90 % of the time" until measured on labelled plates
 (see scripts/calibrate_confidence.py).
 """
+
 from __future__ import annotations
 
 import base64
@@ -115,7 +116,9 @@ class OllamaOcrEngine:
         self.request_logprobs = request_logprobs
         self.confidence_metric = confidence_metric
         self.keep_alive = keep_alive
-        self._client = client or httpx.AsyncClient(base_url=base_url.rstrip("/"), timeout=httpx.Timeout(timeout_s, connect=5.0))
+        self._client = client or httpx.AsyncClient(
+            base_url=base_url.rstrip("/"), timeout=httpx.Timeout(timeout_s, connect=5.0)
+        )
 
     async def read(self, plate_rgb: np.ndarray) -> OcrResult:
         ok, buf = cv2.imencode(".png", cv2.cvtColor(plate_rgb, cv2.COLOR_RGB2BGR))

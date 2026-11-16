@@ -6,6 +6,7 @@ compare decoded plate polygons with axis-aligned ground-truth boxes
 Usage:
     python scripts/eval_bbox_proxy.py --images DIR --boxes Day01.txt Day02.txt [--no-vehicle] [--backend torch]
 """
+
 from __future__ import annotations
 
 import argparse
@@ -38,8 +39,11 @@ def main() -> None:
     args = ap.parse_args()
     logging.disable(logging.CRITICAL)
 
-    overrides = {"inference_backend": args.backend, "decoder_clamp": args.clamp,
-                 "vehicle_detection_enabled": not args.no_vehicle}
+    overrides = {
+        "inference_backend": args.backend,
+        "decoder_clamp": args.clamp,
+        "vehicle_detection_enabled": not args.no_vehicle,
+    }
     if args.yolo:
         overrides["yolo_onnx_path"] = args.yolo
     s = Settings(**overrides)
@@ -66,15 +70,26 @@ def main() -> None:
         for fl in r.plates[0].quality_flags + ([] if r.plates[0].rectification_successful else ["not_rectified"]):
             flags[fl] = flags.get(fl, 0) + 1
     a = np.array(ious)
-    print(json.dumps({
-        "images": len(files), "vehicle_detection": not args.no_vehicle, "backend": args.backend, "clamp": args.clamp,
-        "vehicle_found": n_vehicle, "full_image_fallback_used": n_fallback, "plate_detected": n_det,
-        "mean_bbox_iou_all_images": round(float(a.mean()), 4),
-        "bbox_iou_ge_0.5_all_images": round(float((a >= 0.5).mean()), 4),
-        "bbox_iou_ge_0.7_all_images": round(float((a >= 0.7).mean()), 4),
-        "quality_flags": flags,
-        "latency_ms_p50": round(float(np.percentile(lat, 50)), 1), "latency_ms_p95": round(float(np.percentile(lat, 95)), 1),
-    }, indent=2))
+    print(
+        json.dumps(
+            {
+                "images": len(files),
+                "vehicle_detection": not args.no_vehicle,
+                "backend": args.backend,
+                "clamp": args.clamp,
+                "vehicle_found": n_vehicle,
+                "full_image_fallback_used": n_fallback,
+                "plate_detected": n_det,
+                "mean_bbox_iou_all_images": round(float(a.mean()), 4),
+                "bbox_iou_ge_0.5_all_images": round(float((a >= 0.5).mean()), 4),
+                "bbox_iou_ge_0.7_all_images": round(float((a >= 0.7).mean()), 4),
+                "quality_flags": flags,
+                "latency_ms_p50": round(float(np.percentile(lat, 50)), 1),
+                "latency_ms_p95": round(float(np.percentile(lat, 95)), 1),
+            },
+            indent=2,
+        )
+    )
 
 
 if __name__ == "__main__":

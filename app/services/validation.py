@@ -18,15 +18,16 @@ OCR output usually has no reliable gap between district and recognition letters,
 so ``INAB123`` style strings are segmented against the district list and every
 valid reading is returned; more than one reading is reported as ambiguous.
 """
+
 from __future__ import annotations
 
 import csv
 import re
 import unicodedata
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from functools import lru_cache
 from importlib import resources
-from typing import Iterable
 
 MAX_TOTAL_CHARS = 8
 # Letter pairs that registration offices generally do not issue (Nazi-era abbreviations).
@@ -77,8 +78,17 @@ class ValidationResult:
 
     @property
     def suspicious(self) -> bool:
-        return bool(set(self.flags) & {"unknown_district", "ambiguous_segmentation", "suspicious_letter_combination",
-                                       "special_format", "country_code_removed", "separator_ignored"})
+        return bool(
+            set(self.flags)
+            & {
+                "unknown_district",
+                "ambiguous_segmentation",
+                "suspicious_letter_combination",
+                "special_format",
+                "country_code_removed",
+                "separator_ignored",
+            }
+        )
 
 
 @lru_cache
@@ -151,8 +161,9 @@ def _candidate_readings(tokens: list[str], codes: dict[str, str]) -> tuple[list[
             # districts, otherwise any string could be turned into some "valid" plate.
             for n in (1, 2, 3):
                 if len(joined) > n and n != len(tokens[0]):
-                    readings.extend(r for r in _readings_for(joined[:n], joined[n:], codes)
-                                    if r.district_known and r.letters)
+                    readings.extend(
+                        r for r in _readings_for(joined[:n], joined[n:], codes) if r.district_known and r.letters
+                    )
             readings = [_Regapped(r) for r in readings]
     else:
         for n in (1, 2, 3):
@@ -208,7 +219,7 @@ def validate_plate(text: str, extra_district_codes: tuple[str, ...] = ()) -> Val
     body = norm
     if season:
         result.seasonal_period = f"{season.group(1)}/{season.group(2)}"
-        body = (norm[: season.start()] + " " + norm[season.end():]).strip()
+        body = (norm[: season.start()] + " " + norm[season.end() :]).strip()
     body = re.sub(r"\s*/\s*", " ", body)
     body = re.sub(r"\s+", " ", body).strip()
 

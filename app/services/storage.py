@@ -1,6 +1,7 @@
 """Image storage for review records. Keys are random; nothing derived from the
 plate or the upload name ends up in a path. Objects are private: they are only
 served through the authenticated review endpoints."""
+
 from __future__ import annotations
 
 import re
@@ -82,9 +83,13 @@ class S3ImageStorage:
 
     def save(self, data: bytes, ext: str) -> str:
         key = _new_key(ext)
-        self._s3.put_object(Bucket=self.bucket, Key=self.prefix + key, Body=data,
-                            ContentType="image/png" if ext == "png" else "image/jpeg",
-                            ServerSideEncryption="AES256")
+        self._s3.put_object(
+            Bucket=self.bucket,
+            Key=self.prefix + key,
+            Body=data,
+            ContentType="image/png" if ext == "png" else "image/jpeg",
+            ServerSideEncryption="AES256",
+        )
         return key
 
     def load(self, key: str) -> bytes:

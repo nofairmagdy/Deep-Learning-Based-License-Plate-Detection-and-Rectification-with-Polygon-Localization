@@ -24,32 +24,65 @@ def _service(state: AppState = Depends(get_state)) -> ReviewService:
 
 def _to_schema(rec: RecognitionRecord, with_audit: bool = False) -> ReviewRecord:
     return ReviewRecord(
-        id=rec.id, request_id=rec.request_id, plate_index=rec.plate_index, created_at=rec.created_at.isoformat(),
-        status=rec.status, reasons=rec.reasons or [], predicted_text=rec.predicted_text,
-        ocr_confidence=rec.ocr_confidence, format_valid=rec.format_valid, validation=rec.validation or {},
-        quality=rec.quality or {}, review_state=rec.review_state, final_text=rec.final_text,
-        final_format_valid=rec.final_format_valid, reviewed_by=rec.reviewed_by,
-        reviewed_at=rec.reviewed_at.isoformat() if rec.reviewed_at else None, has_crop=bool(rec.crop_key),
-        audit=[AuditEntry(at=a.at.isoformat(), reviewer=a.reviewer, action=a.action, previous_text=a.previous_text,
-                          new_text=a.new_text, note=a.note) for a in rec.audits] if with_audit else [])
+        id=rec.id,
+        request_id=rec.request_id,
+        plate_index=rec.plate_index,
+        created_at=rec.created_at.isoformat(),
+        status=rec.status,
+        reasons=rec.reasons or [],
+        predicted_text=rec.predicted_text,
+        ocr_confidence=rec.ocr_confidence,
+        format_valid=rec.format_valid,
+        validation=rec.validation or {},
+        quality=rec.quality or {},
+        review_state=rec.review_state,
+        final_text=rec.final_text,
+        final_format_valid=rec.final_format_valid,
+        reviewed_by=rec.reviewed_by,
+        reviewed_at=rec.reviewed_at.isoformat() if rec.reviewed_at else None,
+        has_crop=bool(rec.crop_key),
+        audit=[
+            AuditEntry(
+                at=a.at.isoformat(),
+                reviewer=a.reviewer,
+                action=a.action,
+                previous_text=a.previous_text,
+                new_text=a.new_text,
+                note=a.note,
+            )
+            for a in rec.audits
+        ]
+        if with_audit
+        else [],
+    )
 
 
 @router.get("/reviews", response_model=list[ReviewRecord], summary="List review records")
-def list_reviews(state: str = Query("pending", pattern="^(pending|approved|corrected|rejected|any)$"),
-                 limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0),
-                 svc: ReviewService = Depends(_service), _: str = Depends(require_reviewer)) -> list[ReviewRecord]:
+def list_reviews(
+    state: str = Query("pending", pattern="^(pending|approved|corrected|rejected|any)$"),
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    svc: ReviewService = Depends(_service),
+    _: str = Depends(require_reviewer),
+) -> list[ReviewRecord]:
     return [_to_schema(r) for r in svc.list(state, limit, offset)]
 
 
-@router.get("/reviews/by-request/{request_id}", response_model=list[ReviewRecord],
-            summary="Trace a request ID to its stored records")
-def by_request(request_id: str, svc: ReviewService = Depends(_service),
-               _: str = Depends(require_reviewer)) -> list[ReviewRecord]:
+@router.get(
+    "/reviews/by-request/{request_id}",
+    response_model=list[ReviewRecord],
+    summary="Trace a request ID to its stored records",
+)
+def by_request(
+    request_id: str, svc: ReviewService = Depends(_service), _: str = Depends(require_reviewer)
+) -> list[ReviewRecord]:
     return [_to_schema(r, with_audit=True) for r in svc.by_request(request_id)]
 
 
 @router.get("/reviews/{record_id}", response_model=ReviewRecord, summary="One record with its audit trail")
-def get_review(record_id: int, svc: ReviewService = Depends(_service), _: str = Depends(require_reviewer)) -> ReviewRecord:
+def get_review(
+    record_id: int, svc: ReviewService = Depends(_service), _: str = Depends(require_reviewer)
+) -> ReviewRecord:
     try:
         return _to_schema(svc.get(record_id), with_audit=True)
     except ReviewNotFound:
@@ -57,7 +90,9 @@ def get_review(record_id: int, svc: ReviewService = Depends(_service), _: str = 
 
 
 @router.get("/reviews/{record_id}/image", summary="Rectified plate crop (PNG)", response_class=Response)
-def review_image(record_id: int, svc: ReviewService = Depends(_service), _: str = Depends(require_reviewer)) -> Response:
+def review_image(
+    record_id: int, svc: ReviewService = Depends(_service), _: str = Depends(require_reviewer)
+) -> Response:
     try:
         data = svc.load_image(record_id, "crop")
     except ReviewNotFound:
@@ -66,8 +101,12 @@ def review_image(record_id: int, svc: ReviewService = Depends(_service), _: str 
 
 
 @router.post("/reviews/{record_id}/decision", response_model=ReviewRecord, summary="Approve, correct or reject")
-def decide(record_id: int, body: ReviewDecisionRequest, svc: ReviewService = Depends(_service),
-           reviewer: str = Depends(require_reviewer)) -> ReviewRecord:
+def decide(
+    record_id: int,
+    body: ReviewDecisionRequest,
+    svc: ReviewService = Depends(_service),
+    reviewer: str = Depends(require_reviewer),
+) -> ReviewRecord:
     try:
         return _to_schema(svc.decide(record_id, body.action, reviewer, body.corrected_text, body.note), with_audit=True)
     except ReviewNotFound:
@@ -87,19 +126,38 @@ def _same_origin(request: Request) -> bool:
 
 
 @router.get("/dashboard", response_class=HTMLResponse, include_in_schema=False)
-def dashboard(request: Request, state: str = Query("pending", pattern="^(pending|approved|corrected|rejected|any)$"),
-              svc: ReviewService = Depends(_service), reviewer: str = Depends(require_reviewer),
-              app_state: AppState = Depends(get_state)) -> HTMLResponse:
+def dashboard(
+    request: Request,
+    state: str = Query("pending", pattern="^(pending|approved|corrected|rejected|any)$"),
+    svc: ReviewService = Depends(_service),
+    reviewer: str = Depends(require_reviewer),
+    app_state: AppState = Depends(get_state),
+) -> HTMLResponse:
     records = svc.list(state, limit=50)
-    return templates.TemplateResponse(request, "dashboard.html", {
-        "records": records, "state": state, "pending": svc.pending_count(), "reviewer": reviewer,
-        "accept": app_state.settings.accept_threshold, "review": app_state.settings.review_threshold})
+    return templates.TemplateResponse(
+        request,
+        "dashboard.html",
+        {
+            "records": records,
+            "state": state,
+            "pending": svc.pending_count(),
+            "reviewer": reviewer,
+            "accept": app_state.settings.accept_threshold,
+            "review": app_state.settings.review_threshold,
+        },
+    )
 
 
 @router.post("/dashboard/reviews/{record_id}", include_in_schema=False)
-def dashboard_decide(record_id: int, request: Request, action: str = Form(...), corrected_text: str = Form(""),
-                     note: str = Form(""), svc: ReviewService = Depends(_service),
-                     reviewer: str = Depends(require_reviewer)) -> RedirectResponse:
+def dashboard_decide(
+    record_id: int,
+    request: Request,
+    action: str = Form(...),
+    corrected_text: str = Form(""),
+    note: str = Form(""),
+    svc: ReviewService = Depends(_service),
+    reviewer: str = Depends(require_reviewer),
+) -> RedirectResponse:
     if not _same_origin(request):
         raise HTTPException(403, "cross-site request refused")
     try:

@@ -12,9 +12,14 @@ def percentiles(values_ms) -> dict:
     a = np.asarray(values_ms, dtype=np.float64)
     if a.size == 0:
         return {"n": 0}
-    return {"n": int(a.size), "mean_ms": round(float(a.mean()), 2), "p50_ms": round(float(np.percentile(a, 50)), 2),
-            "p95_ms": round(float(np.percentile(a, 95)), 2), "p99_ms": round(float(np.percentile(a, 99)), 2),
-            "max_ms": round(float(a.max()), 2)}
+    return {
+        "n": int(a.size),
+        "mean_ms": round(float(a.mean()), 2),
+        "p50_ms": round(float(np.percentile(a, 50)), 2),
+        "p95_ms": round(float(np.percentile(a, 95)), 2),
+        "p99_ms": round(float(np.percentile(a, 99)), 2),
+        "max_ms": round(float(a.max()), 2),
+    }
 
 
 def environment() -> dict:
@@ -31,8 +36,14 @@ def environment() -> dict:
         mem_gb = round(os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 2**30, 1)
     except (ValueError, OSError):
         pass
-    info = {"cpu": cpu, "logical_cpus": os.cpu_count(), "memory_gb": mem_gb, "gpu": "none used",
-            "os": platform.platform(), "python": sys.version.split()[0]}
+    info = {
+        "cpu": cpu,
+        "logical_cpus": os.cpu_count(),
+        "memory_gb": mem_gb,
+        "gpu": "none used",
+        "os": platform.platform(),
+        "python": sys.version.split()[0],
+    }
     for mod in ("onnxruntime", "torch", "numpy", "cv2"):
         try:
             info[mod] = __import__(mod).__version__
@@ -47,7 +58,9 @@ def load_images(folder: Path | None, limit: int):
 
     if folder:
         files = sorted(Path(folder).glob("*.jpg"))[:limit]
-        return [cv2.cvtColor(cv2.imread(str(f)), cv2.COLOR_BGR2RGB) for f in files], f"{len(files)} images from {Path(folder).name}"
+        return [
+            cv2.cvtColor(cv2.imread(str(f)), cv2.COLOR_BGR2RGB) for f in files
+        ], f"{len(files)} images from {Path(folder).name}"
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from tests.synthetic import scene_with_plate
 

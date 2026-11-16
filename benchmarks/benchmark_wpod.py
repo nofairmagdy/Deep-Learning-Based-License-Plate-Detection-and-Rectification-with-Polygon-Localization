@@ -5,6 +5,7 @@ interleaved so both backends see the same machine conditions.
 
     python benchmarks/benchmark_wpod.py --weights models/wpod_fpn_s8.pth --onnx models/wpod_fpn_s8.onnx [--images DIR]
 """
+
 from __future__ import annotations
 
 import argparse
@@ -48,9 +49,14 @@ def main() -> None:
             b.forward(x)
             times[name].append((time.perf_counter() - t) * 1e3)
 
-    report = {"benchmark": "wpod_forward_batch1", "inputs": source, "warmup": args.warmup,
-              "threads": args.threads or f"default (torch={torch.get_num_threads()})",
-              "environment": environment(), "results": {k: percentiles(v) for k, v in times.items()}}
+    report = {
+        "benchmark": "wpod_forward_batch1",
+        "inputs": source,
+        "warmup": args.warmup,
+        "threads": args.threads or f"default (torch={torch.get_num_threads()})",
+        "environment": environment(),
+        "results": {k: percentiles(v) for k, v in times.items()},
+    }
     pt, ox = report["results"]["pytorch"]["p50_ms"], report["results"]["onnxruntime"]["p50_ms"]
     report["onnxruntime_vs_pytorch_p50_ratio"] = round(ox / pt, 3)
     print(json.dumps(report, indent=2))

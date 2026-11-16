@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-import secrets
 import asyncio
+import secrets
 from dataclasses import dataclass, field
 
 from fastapi import Depends, HTTPException, Request, status
@@ -38,12 +38,16 @@ def require_reviewer(
 ) -> str:
     s = state.settings
     if not s.review_password:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
-                            "review endpoints are disabled: set ALPR_REVIEW_PASSWORD")
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, "review endpoints are disabled: set ALPR_REVIEW_PASSWORD"
+        )
     ok = credentials is not None and secrets.compare_digest(
         credentials.username.encode(), s.review_username.encode()
     ) & secrets.compare_digest(credentials.password.encode(), s.review_password.encode())
     if not ok:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "invalid credentials",
-                            headers={"WWW-Authenticate": 'Basic realm="alpr-review"'})
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED,
+            "invalid credentials",
+            headers={"WWW-Authenticate": 'Basic realm="alpr-review"'},
+        )
     return credentials.username

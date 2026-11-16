@@ -4,6 +4,7 @@ Models are loaded once in the lifespan handler and shared by all requests. If a
 model file is missing the application still starts (so /health and /metrics work
 and an orchestrator can see why it is unhealthy); /recognize then answers 503.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -27,6 +28,7 @@ from app.core.logging import configure_logging, request_id_var
 from app.core.metrics import Metrics
 from app.database.session import init_db, make_engine
 from app.factory import build_ocr_engine, build_plate_detector, build_vehicle_detector
+from app.model_store import ModelDownloadError, ensure_model
 from app.models.ocr_engine import OcrEngine
 from app.models.plate_detector import ModelUnavailableError
 from app.pipeline.recognition_pipeline import RecognitionPipeline
@@ -43,6 +45,12 @@ def _load_components(state: AppState, pipeline: RecognitionPipeline | None, ocr:
     if pipeline is not None:
         state.pipeline = pipeline
     else:
+        for path, digest in ((s.wpod_onnx_path, s.wpod_onnx_sha256), (s.yolo_onnx_path, s.yolo_onnx_sha256)):
+            if s.inference_backend == "onnx" and (path != s.yolo_onnx_path or s.vehicle_detection_enabled):
+                try:
+                    ensure_model(path, s.model_source, digest)
+                except ModelDownloadError as exc:
+                    log.error("model_download_failed", extra={"file": path.name, "detail": str(exc)})
         try:
             plate = build_plate_detector(s)
             state.model_info["plate_detector"] = f"wpod-net fpn s8 / {plate.backend.name} / clamp={s.decoder_clamp}"
@@ -67,10 +75,12 @@ def _load_components(state: AppState, pipeline: RecognitionPipeline | None, ocr:
         log.error("model_unavailable", extra={"component": name, "detail": err})
 
     try:
-        storage = (S3ImageStorage(s.s3_bucket, s.s3_prefix) if s.storage_backend == "s3"
-                   else LocalImageStorage(s.storage_dir))
-        state.review = ReviewService(init_db(make_engine(s.database_url)), storage, state.metrics,
-                                     s.extra_district_code_tuple)
+        storage = (
+            S3ImageStorage(s.s3_bucket, s.s3_prefix) if s.storage_backend == "s3" else LocalImageStorage(s.storage_dir)
+        )
+        state.review = ReviewService(
+            init_db(make_engine(s.effective_database_url)), storage, state.metrics, s.extra_district_code_tuple
+        )
         purged = state.review.purge_images(s.image_retention_days)
         if s.storage_backend == "local":
             purged += storage.purge_older_than(s.image_retention_days) if s.image_retention_days else 0
@@ -80,8 +90,9 @@ def _load_components(state: AppState, pipeline: RecognitionPipeline | None, ocr:
         log.exception("review_store_unavailable")
 
 
-def create_app(settings: Settings | None = None, pipeline: RecognitionPipeline | None = None,
-               ocr: OcrEngine | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None, pipeline: RecognitionPipeline | None = None, ocr: OcrEngine | None = None
+) -> FastAPI:
     """``pipeline``/``ocr`` can be injected (tests); otherwise they are built from settings."""
     settings = settings or get_settings()
     configure_logging(settings.log_level, settings.log_json)
@@ -102,7 +113,7 @@ def create_app(settings: Settings | None = None, pipeline: RecognitionPipeline |
         title="German ALPR service",
         version=__version__,
         description="Vehicle detection → WPOD-Net plate polygon → rectification → OCR → German format "
-                    "validation → confidence-based decision with human review.",
+        "validation → confidence-based decision with human review.",
         lifespan=lifespan,
     )
     app.state.alpr = state
@@ -127,14 +138,23 @@ def create_app(settings: Settings | None = None, pipeline: RecognitionPipeline |
                 state.metrics.in_flight.dec()
                 state.metrics.requests.labels(status_code=str(status_code)).inc()
             if request.url.path not in ("/health/live", "/metrics"):
-                log.info("request_completed", extra={
-                    "method": request.method, "path": request.url.path, "status_code": status_code,
-                    "duration_ms": round((time.perf_counter() - started) * 1e3, 1)})
+                log.info(
+                    "request_completed",
+                    extra={
+                        "method": request.method,
+                        "path": request.url.path,
+                        "status_code": status_code,
+                        "duration_ms": round((time.perf_counter() - started) * 1e3, 1),
+                    },
+                )
             request_id_var.reset(token)
 
     def _error(status_code: int, error: str, detail: str, headers: dict | None = None) -> JSONResponse:
-        return JSONResponse({"request_id": request_id_var.get(), "error": error, "detail": detail},
-                            status_code=status_code, headers=headers)
+        return JSONResponse(
+            {"request_id": request_id_var.get(), "error": error, "detail": detail},
+            status_code=status_code,
+            headers=headers,
+        )
 
     @app.exception_handler(UploadError)
     async def upload_error(_: Request, exc: UploadError) -> JSONResponse:

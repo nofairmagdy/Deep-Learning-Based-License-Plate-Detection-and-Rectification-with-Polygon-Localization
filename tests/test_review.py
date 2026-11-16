@@ -42,13 +42,24 @@ def test_pending_record_shows_prediction_confidence_and_validation(pending):
 
 def test_correct_records_final_decision_and_audit_trail(pending):
     client, rid, request_id = pending
-    r = client.post(f"/reviews/{rid}/decision", auth=REVIEW_AUTH,
-                    json={"action": "correct", "corrected_text": "in-ab 1234", "note": "Z was a 2"})
+    r = client.post(
+        f"/reviews/{rid}/decision",
+        auth=REVIEW_AUTH,
+        json={"action": "correct", "corrected_text": "in-ab 1234", "note": "Z was a 2"},
+    )
     rec = r.json()
     assert r.status_code == 200 and rec["review_state"] == "corrected" and rec["final_text"] == "IN AB 1234"
     assert rec["final_format_valid"] is True and rec["reviewed_by"] == "reviewer" and rec["reviewed_at"]
-    assert rec["audit"] == [{"at": rec["audit"][0]["at"], "reviewer": "reviewer", "action": "correct",
-                             "previous_text": "IN AB 1Z34", "new_text": "IN AB 1234", "note": "Z was a 2"}]
+    assert rec["audit"] == [
+        {
+            "at": rec["audit"][0]["at"],
+            "reviewer": "reviewer",
+            "action": "correct",
+            "previous_text": "IN AB 1Z34",
+            "new_text": "IN AB 1234",
+            "note": "Z was a 2",
+        }
+    ]
     assert client.get("/reviews", auth=REVIEW_AUTH).json() == []
     traced = client.get(f"/reviews/by-request/{request_id}", auth=REVIEW_AUTH).json()
     assert traced[0]["final_text"] == "IN AB 1234" and len(traced[0]["audit"]) == 1
@@ -57,8 +68,10 @@ def test_correct_records_final_decision_and_audit_trail(pending):
 def test_approve_and_reject(make_client, scene):
     img, quad = scene
     client = make_client([quad], FakeOcr([ocr("IN-AB 1234", 0.7)]))
-    ids = [client.post("/recognize", files={"file": ("c.png", png_bytes(img), "image/png")}).json()["review_id"]
-           for _ in range(2)]
+    ids = [
+        client.post("/recognize", files={"file": ("c.png", png_bytes(img), "image/png")}).json()["review_id"]
+        for _ in range(2)
+    ]
     a = client.post(f"/reviews/{ids[0]}/decision", auth=REVIEW_AUTH, json={"action": "approve"}).json()
     assert a["review_state"] == "approved" and a["final_text"] == "IN AB 1234"
     b = client.post(f"/reviews/{ids[1]}/decision", auth=REVIEW_AUTH, json={"action": "reject"}).json()
@@ -84,12 +97,24 @@ def test_dashboard_renders_and_accepts_same_origin_posts_only(pending):
     assert page.status_code == 200 and "IN AB 1Z34" in page.text and request_id in page.text
     assert f"/reviews/{rid}/image" in page.text and "0.750" in page.text
     form = {"action": "correct", "corrected_text": "IN AB 1234"}
-    cross = client.post(f"/dashboard/reviews/{rid}", data=form, auth=REVIEW_AUTH,
-                        headers={"Origin": "https://evil.example"}, follow_redirects=False)
+    cross = client.post(
+        f"/dashboard/reviews/{rid}",
+        data=form,
+        auth=REVIEW_AUTH,
+        headers={"Origin": "https://evil.example"},
+        follow_redirects=False,
+    )
     assert cross.status_code == 403
-    assert client.post(f"/dashboard/reviews/{rid}", data=form, auth=REVIEW_AUTH, follow_redirects=False).status_code == 403
-    ok = client.post(f"/dashboard/reviews/{rid}", data=form, auth=REVIEW_AUTH,
-                     headers={"Origin": "http://testserver"}, follow_redirects=False)
+    assert (
+        client.post(f"/dashboard/reviews/{rid}", data=form, auth=REVIEW_AUTH, follow_redirects=False).status_code == 403
+    )
+    ok = client.post(
+        f"/dashboard/reviews/{rid}",
+        data=form,
+        auth=REVIEW_AUTH,
+        headers={"Origin": "http://testserver"},
+        follow_redirects=False,
+    )
     assert ok.status_code == 303
     assert client.get(f"/reviews/{rid}", auth=REVIEW_AUTH).json()["final_text"] == "IN AB 1234"
 
@@ -114,6 +139,7 @@ def test_image_retention_purges_files_but_keeps_records(pending):
     from datetime import timedelta
 
     from app.database.models import RecognitionRecord, utcnow
+
     client, rid, _ = pending
     svc = client.app.state.alpr.review
     assert svc.purge_images(30) == 0

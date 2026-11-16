@@ -70,6 +70,7 @@ def test_rectify_recovers_a_warped_plate():
     plate[:, :80] = 255
     quad = np.array([[50, 60], [205, 40], [210, 80], [55, 100]], np.float32)
     import cv2
+
     src = np.array([[0, 0], [159, 0], [159, 39], [0, 39]], np.float32)
     scene = cv2.warpPerspective(plate, cv2.getPerspectiveTransform(src, quad), (300, 200))
     out = geo.rectify(scene, quad, (160, 40))
@@ -86,6 +87,7 @@ def test_rectify_output_size_modes():
 
 def test_sharpness_orders_sharp_above_blurred():
     import cv2
+
     rng = np.random.default_rng(0)
     sharp = (rng.random((60, 200)) > 0.5).astype(np.uint8) * 255
     assert geo.sharpness(sharp) > geo.sharpness(cv2.GaussianBlur(sharp, (9, 9), 3))

@@ -13,6 +13,7 @@ folder of vehicle crops and reports, for the highest-scoring cell per image:
 Usage:
     python scripts/decoder_clamp_study.py --weights W.pth --images DIR [--boxes Day01.txt Day02.txt]
 """
+
 from __future__ import annotations
 
 import argparse
@@ -101,14 +102,21 @@ def main() -> None:
         "ay_negative_fraction": round(ay_neg / max(det, 1), 4),
         "by_negative_fraction": round(by_neg / max(det, 1), 4),
         "corner_displacement_px_thesis_vs_loss": {
-            "mean": round(float(d.mean()), 3), "p50": round(float(np.percentile(d, 50)), 3),
-            "p95": round(float(np.percentile(d, 95)), 3), "max": round(float(d.max()), 3),
+            "mean": round(float(d.mean()), 3),
+            "p50": round(float(np.percentile(d, 50)), 3),
+            "p95": round(float(np.percentile(d, 95)), 3),
+            "max": round(float(d.max()), 3),
             "fraction_over_1px": round(float((d > 1).mean()), 4),
         },
         "bbox_proxy": {
-            m: {"n": len(v), "mean_iou": round(float(np.mean(v)), 4), "iou_ge_0.5": round(float((np.array(v) >= 0.5).mean()), 4),
-                "iou_ge_0.7": round(float((np.array(v) >= 0.7).mean()), 4)}
-            for m, v in ious.items() if v
+            m: {
+                "n": len(v),
+                "mean_iou": round(float(np.mean(v)), 4),
+                "iou_ge_0.5": round(float((np.array(v) >= 0.5).mean()), 4),
+                "iou_ge_0.7": round(float((np.array(v) >= 0.7).mean()), 4),
+            }
+            for m, v in ious.items()
+            if v
         },
     }
     print(json.dumps(report, indent=2))

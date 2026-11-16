@@ -8,6 +8,7 @@ OCR modes:
 
     python benchmarks/benchmark_pipeline.py --images DIR --ocr ollama --out benchmarks/results/pipeline.json
 """
+
 from __future__ import annotations
 
 import argparse
@@ -72,7 +73,7 @@ async def main() -> None:
     stage_ms = {k: [] for k in STAGES}
     statuses: dict[str, int] = {}
     started = time.perf_counter()
-    for im in images[args.warmup:]:
+    for im in images[args.warmup :]:
         r = await pipe.run(im)
         for k in STAGES:
             if k in r.timings_ms:
@@ -83,11 +84,15 @@ async def main() -> None:
     n = len(images) - args.warmup
 
     report = {
-        "benchmark": "pipeline_in_process_sequential", "inputs": source, "requests": n,
-        "ocr_mode": args.ocr if args.ocr != "stub" else f"stub ({args.ocr_delay_ms} ms artificial delay, not a real model)",
+        "benchmark": "pipeline_in_process_sequential",
+        "inputs": source,
+        "requests": n,
+        "ocr_mode": args.ocr
+        if args.ocr != "stub"
+        else f"stub ({args.ocr_delay_ms} ms artificial delay, not a real model)",
         "ocr_model": s.ollama_model if args.ocr == "ollama" else None,
         "vehicle_detector": None if args.no_vehicle else s.yolo_onnx_path.name,
-        "plate_detector": f"{s.wpod_onnx_path.name if args.backend == 'onnx' else s.wpod_torch_weights.name} ({args.backend})",
+        "plate_detector": f"{(s.wpod_onnx_path if args.backend == 'onnx' else s.wpod_torch_weights).name} ({args.backend})",
         "environment": environment(),
         "stages": {k: percentiles(v) for k, v in stage_ms.items() if v and not (k == "ocr" and args.ocr == "disabled")},
         "throughput_rps_sequential": round(n / wall, 2),
