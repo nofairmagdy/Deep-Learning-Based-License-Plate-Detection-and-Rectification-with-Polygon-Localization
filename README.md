@@ -21,8 +21,8 @@ confidence-based decisions with human review, tests, Docker and AWS configuratio
 | ONNX export of WPOD-Net | Implemented; outputs match PyTorch to 6e-05 on 500 images |
 | API, validation, decisions, review workflow, metrics | Implemented; 147 automated tests |
 | OCR with Qwen2.5-VL through Ollama | Client implemented and tested against the documented API with mocked responses. **Not yet run against a real model**: reading accuracy, OCR latency and confidence calibration are unmeasured |
-| Docker image and Compose stack | Written; Compose files validated. **Image not yet built** (no registry access in the development environment); CI builds and smoke-tests it |
-| AWS (Terraform) | Written. **Not validated, planned or applied** |
+| Docker image and Compose stack | Written; Compose files validated; the service was run from exactly the files the image contains, in an environment with only the runtime requirements. **Image not yet built** (no registry access in the development environment); CI builds and smoke-tests it |
+| AWS (Terraform) | Written; parses and all references resolve. **Not validated against the AWS provider, planned or applied** |
 
 Details and all numbers: [`docs/benchmarking.md`](docs/benchmarking.md).
 

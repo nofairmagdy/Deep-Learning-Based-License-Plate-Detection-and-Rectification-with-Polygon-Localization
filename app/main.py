@@ -14,6 +14,7 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 
+import cv2
 import numpy as np
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -31,6 +32,7 @@ from app.factory import build_ocr_engine, build_plate_detector, build_vehicle_de
 from app.model_store import ModelDownloadError, ensure_model
 from app.models.ocr_engine import OcrEngine
 from app.models.plate_detector import ModelUnavailableError
+from app.pipeline import geometry as geo
 from app.pipeline.recognition_pipeline import RecognitionPipeline
 from app.services.review_service import ReviewService
 from app.services.storage import LocalImageStorage, S3ImageStorage
@@ -67,10 +69,14 @@ def _load_components(state: AppState, pipeline: RecognitionPipeline | None, ocr:
             state.model_errors["vehicle_detector"] = str(exc)
         if plate is not None:
             state.pipeline = RecognitionPipeline(s, plate, state.ocr, vehicle, state.metrics)
-            warm = np.zeros((64, 64, 3), dtype=np.uint8)  # first ONNX Runtime call is slower
+            # First calls into ONNX Runtime and OpenCV (warp, PNG encode) are slow; pay that
+            # at startup instead of on the first request.
+            warm = np.zeros((64, 64, 3), dtype=np.uint8)
             plate.detect(warm)
             if vehicle is not None:
                 vehicle.detect(warm)
+            quad = np.array([[8, 8], [56, 10], [56, 30], [8, 28]], dtype=np.float32)
+            cv2.imencode(".png", geo.rectify(warm, quad, (96, 24)))
     for name, err in state.model_errors.items():
         log.error("model_unavailable", extra={"component": name, "detail": err})
 

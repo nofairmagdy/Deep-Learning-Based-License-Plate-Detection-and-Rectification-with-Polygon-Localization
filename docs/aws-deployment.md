@@ -1,9 +1,13 @@
 # AWS deployment
 
-**Status: written, not applied and not validated.** No AWS resources were created
-while building this project, and `terraform validate` could not be run in the
-development environment (provider downloads were blocked). Treat the first
-`terraform plan` as part of the review: read it before applying.
+**Status: written, not applied and not validated against the AWS provider.** No AWS
+resources were created while building this project. `terraform validate` could not
+run in the development environment (provider downloads were blocked). What was
+checked: all nine files parse as HCL, and every variable, local, resource and data
+source they reference is defined (`python infrastructure/scripts/static_check.py
+infrastructure/terraform`). Argument names against the provider schema were not
+checked. Treat the first `terraform validate` and `terraform plan` as part of the
+review: read them before applying.
 
 ## Architecture
 
@@ -157,7 +161,7 @@ Ways to keep a demo cheap:
 
 ## What has not been verified
 
-- The Terraform has not been validated, planned or applied.
+- The Terraform has not been validated against the provider, planned or applied (only parsed and reference-checked).
 - The GPU AMI parameter name (`gpu_ami_ssm_parameter`) should be checked in your region:
   `aws ssm get-parameter --name /aws/service/ecs/optimized-ami/amazon-linux-2023/gpu/recommended/image_id`.
 - Service Connect between a Fargate service and a bridge-mode EC2 service is configured
