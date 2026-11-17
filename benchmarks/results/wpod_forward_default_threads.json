@@ -18,20 +18,20 @@
   "results": {
     "pytorch": {
       "n": 500,
-      "mean_ms": 26.01,
-      "p50_ms": 24.91,
-      "p95_ms": 34.12,
-      "p99_ms": 38.74,
-      "max_ms": 53.42
+      "mean_ms": 25.38,
+      "p50_ms": 23.68,
+      "p95_ms": 34.95,
+      "p99_ms": 41.2,
+      "max_ms": 60.54
     },
     "onnxruntime": {
       "n": 500,
-      "mean_ms": 20.33,
-      "p50_ms": 20.67,
-      "p95_ms": 27.6,
-      "p99_ms": 29.35,
-      "max_ms": 34.24
+      "mean_ms": 20.99,
+      "p50_ms": 20.65,
+      "p95_ms": 28.86,
+      "p99_ms": 31.61,
+      "max_ms": 36.04
     }
   },
-  "onnxruntime_vs_pytorch_p50_ratio": 0.83
+  "onnxruntime_vs_pytorch_p50_ratio": 0.872
 }

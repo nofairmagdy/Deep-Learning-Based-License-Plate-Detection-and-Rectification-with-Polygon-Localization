@@ -1,0 +1,34 @@
+{
+  "weights": "wpodnet_thi_scratch_fpn_st8.pth",
+  "images": 3159,
+  "detected_at_threshold": 2886,
+  "ay_negative_fraction": 0.5593,
+  "by_negative_fraction": 0.0,
+  "corner_displacement_px_thesis_vs_loss": {
+    "mean": 1.91,
+    "p50": 0.248,
+    "p95": 9.501,
+    "max": 34.099,
+    "fraction_over_1px": 0.3697
+  },
+  "bbox_proxy": {
+    "thesis": {
+      "n": 2886,
+      "mean_iou": 0.6537,
+      "iou_ge_0.5": 0.8794,
+      "iou_ge_0.7": 0.4404
+    },
+    "loss": {
+      "n": 2886,
+      "mean_iou": 0.712,
+      "iou_ge_0.5": 0.9304,
+      "iou_ge_0.7": 0.6542
+    },
+    "none": {
+      "n": 2886,
+      "mean_iou": 0.712,
+      "iou_ge_0.5": 0.9304,
+      "iou_ge_0.7": 0.6542
+    }
+  }
+}

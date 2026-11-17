@@ -1,0 +1,71 @@
+{
+  "benchmark": "pipeline_in_process_sequential",
+  "inputs": "310 images from Day0102_test",
+  "requests": 300,
+  "ocr_mode": "stub (0.0 ms artificial delay, not a real model)",
+  "ocr_model": null,
+  "vehicle_detector": null,
+  "plate_detector": "wpod_fpn_s8.onnx (onnx)",
+  "environment": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "logical_cpus": 2,
+    "memory_gb": 7.8,
+    "gpu": "none used",
+    "os": "Linux-6.18.44-fc-v470-x86_64-with-glibc2.39",
+    "python": "3.13.18",
+    "onnxruntime": "1.29.0",
+    "torch": "2.15.0+cu132",
+    "numpy": "2.5.3",
+    "cv2": "5.0.0"
+  },
+  "stages": {
+    "plate_detection": {
+      "n": 300,
+      "mean_ms": 22.53,
+      "p50_ms": 21.83,
+      "p95_ms": 29.77,
+      "p99_ms": 31.76,
+      "max_ms": 40.17
+    },
+    "rectification": {
+      "n": 272,
+      "mean_ms": 0.66,
+      "p50_ms": 0.64,
+      "p95_ms": 0.95,
+      "p99_ms": 1.26,
+      "max_ms": 1.54
+    },
+    "ocr": {
+      "n": 267,
+      "mean_ms": 0.02,
+      "p50_ms": 0.02,
+      "p95_ms": 0.03,
+      "p99_ms": 0.05,
+      "max_ms": 0.17
+    },
+    "validation": {
+      "n": 267,
+      "mean_ms": 0.08,
+      "p50_ms": 0.08,
+      "p95_ms": 0.11,
+      "p99_ms": 0.15,
+      "max_ms": 0.33
+    },
+    "total": {
+      "n": 300,
+      "mean_ms": 23.6,
+      "p50_ms": 22.95,
+      "p95_ms": 31.34,
+      "p99_ms": 33.24,
+      "max_ms": 41.65
+    }
+  },
+  "throughput_rps_sequential": 42.31,
+  "outcomes": {
+    "accepted:": 230,
+    "rejected:plate_outside_image": 5,
+    "needs_review:plate_truncated_by_image_border": 22,
+    "needs_review:blurry": 15,
+    "no_plate": 28
+  }
+}

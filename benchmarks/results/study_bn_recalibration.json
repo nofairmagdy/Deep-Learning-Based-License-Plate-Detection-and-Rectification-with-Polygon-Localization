@@ -1,0 +1,27 @@
+{
+  "weights": "wpod_fpn_s8.pth",
+  "calibration_images": 1580,
+  "bn_layers": 25,
+  "mean_shift_in_stored_std_units": {
+    "median_over_layers": 0.01,
+    "max": 0.086
+  },
+  "abs_log_variance_ratio": {
+    "median_over_layers": 0.036,
+    "max": 0.208
+  },
+  "stored_statistics": {
+    "images": 1579,
+    "detected": 1431,
+    "mean_bbox_iou": 0.6504,
+    "bbox_iou_ge_0.5": 0.8391,
+    "bbox_iou_ge_0.7": 0.6244
+  },
+  "recalibrated_statistics": {
+    "images": 1579,
+    "detected": 1425,
+    "mean_bbox_iou": 0.6394,
+    "bbox_iou_ge_0.5": 0.8379,
+    "bbox_iou_ge_0.7": 0.5934
+  }
+}

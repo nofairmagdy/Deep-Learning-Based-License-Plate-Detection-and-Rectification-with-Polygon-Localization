@@ -1,0 +1,23 @@
+{
+  "images": 3159,
+  "vehicle_detection": true,
+  "backend": "onnx",
+  "clamp": "loss",
+  "vehicle_found": 2263,
+  "full_image_fallback_used": 1035,
+  "plate_detected": 2886,
+  "mean_bbox_iou_all_images": 0.6396,
+  "bbox_iou_ge_0.5_all_images": 0.8234,
+  "bbox_iou_ge_0.7_all_images": 0.6037,
+  "quality_flags": {
+    "plate_outside_image": 92,
+    "not_rectified": 114,
+    "plate_truncated_by_image_border": 152,
+    "blurry": 559,
+    "polygon_too_small": 22,
+    "low_resolution": 253,
+    "unusual_aspect_ratio": 10
+  },
+  "latency_ms_p50": 121.2,
+  "latency_ms_p95": 175.6
+}

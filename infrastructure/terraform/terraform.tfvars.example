@@ -1,0 +1,14 @@
+# Copy to terraform.tfvars (ignored by git) and adjust.
+name                  = "alpr"
+region                = "eu-central-1"
+allowed_ingress_cidrs = ["203.0.113.10/32"] # your public IP; `curl https://checkip.amazonaws.com`
+image_tag             = "REPLACE_WITH_GIT_SHA"
+
+# Cheapest working stack: API on Fargate, OCR off, SQLite on task storage.
+ocr_mode   = "none"
+enable_rds = false
+
+# Turn OCR on (GPU instance is billed per hour while gpu_desired_capacity = 1):
+# ocr_mode             = "gpu"
+# gpu_desired_capacity = 1
+# gpu_use_spot         = true

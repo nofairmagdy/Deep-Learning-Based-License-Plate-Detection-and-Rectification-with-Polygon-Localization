@@ -83,6 +83,7 @@ async def main() -> None:
     wall = time.perf_counter() - started
     n = len(images) - args.warmup
 
+    weights = s.wpod_onnx_path if args.backend == "onnx" else s.wpod_torch_weights
     report = {
         "benchmark": "pipeline_in_process_sequential",
         "inputs": source,
@@ -92,7 +93,7 @@ async def main() -> None:
         else f"stub ({args.ocr_delay_ms} ms artificial delay, not a real model)",
         "ocr_model": s.ollama_model if args.ocr == "ollama" else None,
         "vehicle_detector": None if args.no_vehicle else s.yolo_onnx_path.name,
-        "plate_detector": f"{(s.wpod_onnx_path if args.backend == 'onnx' else s.wpod_torch_weights).name} ({args.backend})",
+        "plate_detector": f"{weights.name} ({args.backend})",
         "environment": environment(),
         "stages": {k: percentiles(v) for k, v in stage_ms.items() if v and not (k == "ocr" and args.ocr == "disabled")},
         "throughput_rps_sequential": round(n / wall, 2),
