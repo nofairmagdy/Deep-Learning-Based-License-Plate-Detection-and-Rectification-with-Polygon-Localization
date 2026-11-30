@@ -1,0 +1,17 @@
+{
+  "checkpoint": "wpod_fpn_s8.pth",
+  "checkpoint_sha256": "1f9a263a1624aaaa77ca4e8ba3fb4e37d589f93d0a62c6906f323dc4f248e3b5",
+  "onnx": "models/wpod_fpn_s8.onnx",
+  "onnx_sha256": "8f52033a0ceed1228edf028c71958418ab06e62c859c16bcb777a735c169f2de",
+  "onnx_bytes": 7264956,
+  "opset": 17,
+  "torch": "2.15.0+cu132",
+  "onnx_version": "1.23.2",
+  "parity_inputs": "500 images from Day0102_test",
+  "max_abs_diff_logits": 6.103515625e-05,
+  "max_abs_diff_affines": 3.0517578125e-05,
+  "max_abs_diff_plate_probability": 2.205371856689453e-06,
+  "same_top_cell": "500/500",
+  "max_abs_diff_decoded_corners_px_208_canvas": 1.52587890625e-05,
+  "tolerance": 0.0001
+}

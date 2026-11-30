@@ -65,7 +65,6 @@ class WPODNet(nn.Module):
     @property
     def device(self) -> torch.device:
         return self.dummy.device
-+    
     # model.py
     def forward(self, image: torch.Tensor):
         feature: torch.Tensor = self.backbone(image)

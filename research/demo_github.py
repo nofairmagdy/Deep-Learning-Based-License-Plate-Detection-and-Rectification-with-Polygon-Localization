@@ -27,7 +27,7 @@ from decoding_top_k import decode_affine_to_corners
 def build_model(arch: str):
     arch = arch.lower()
     if arch == "base":
-        return WPODNetBase(), 16
+        return WPODNetBase(), 8  # model.py replaces the last pool with Identity -> 26x26 grid at 208 px
     if arch == "fpn-str8":
         return WPODNetFPNStr8(), 8
     if arch == "fpn-str16":

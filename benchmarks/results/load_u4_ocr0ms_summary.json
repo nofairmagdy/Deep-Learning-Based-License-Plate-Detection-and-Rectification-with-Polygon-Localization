@@ -1,0 +1,29 @@
+{
+  "benchmark": "http_load_locust",
+  "endpoint": "POST /recognize",
+  "users": 4,
+  "duration": "45s",
+  "ocr_backend": "stub with 0 ms artificial delay (not a real OCR model)",
+  "requests": 583,
+  "failures": 0,
+  "throughput_rps": 13.23,
+  "latency_ms": {
+    "mean": 301.5,
+    "p50": 300.0,
+    "p95": 360.0,
+    "p99": 390.0,
+    "max": 415.2
+  },
+  "environment": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "logical_cpus": 2,
+    "memory_gb": 7.8,
+    "gpu": "none used",
+    "os": "Linux-6.18.44-fc-v470-x86_64-with-glibc2.39",
+    "python": "3.13.18",
+    "onnxruntime": "1.29.0",
+    "torch": "2.15.0+cu132",
+    "numpy": "2.5.3",
+    "cv2": "5.0.0"
+  }
+}

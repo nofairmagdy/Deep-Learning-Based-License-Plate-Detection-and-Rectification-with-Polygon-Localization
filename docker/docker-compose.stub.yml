@@ -1,0 +1,17 @@
+# Overlay for smoke tests without downloading the OCR model: replaces Ollama with the
+# benchmark stub (fixed answer). Used by scripts/docker_smoke_test.sh and CI.
+services:
+  ollama:
+    image: alpr-ollama-stub:local
+    build:
+      context: ..
+      dockerfile: docker/stub.Dockerfile
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:11434/api/tags', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    volumes: []
+  ollama-pull:
+    image: alpr-ollama-stub:local
+    entrypoint: ["true"]

@@ -1,0 +1,10 @@
+# Overlay: give the Ollama container an NVIDIA GPU (requires the NVIDIA Container Toolkit).
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
