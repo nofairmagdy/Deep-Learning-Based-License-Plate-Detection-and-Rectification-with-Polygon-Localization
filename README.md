@@ -41,9 +41,10 @@ Details and all numbers: [`docs/benchmarking.md`](docs/benchmarking.md).
 ## Findings from building it
 
 1. **Decoder mismatch.** `research/decoding_top_k.py` clamps a different affine term
-   than the training loss, which flattens plates tilted in one direction. With the
-   loss-consistent clamp, box agreement on the THI test crops rose from 89.1 % to
-   93.3 % at IoU ≥ 0.5 and from 48.0 % to 69.6 % at IoU ≥ 0.7 (bounding-box proxy).
+   than the training loss, which flattens plates tilted in one direction (56 % of
+   detections are affected). With the thesis evaluation on 3,135 annotated test images,
+   the loss-consistent clamp leaves detection at IoU 0.5 unchanged (F1 0.890) but fits
+   the polygons better: mean IoU 0.722 → 0.747, F1 at IoU 0.7 0.804 → 0.832.
    The service uses the loss-consistent clamp; the thesis behaviour is one setting away.
 2. **Corner order.** The network occasionally returns the four corners rotated by one
    position, which rotates the rectified crop. Corners are now ordered geometrically.

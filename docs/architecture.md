@@ -69,11 +69,13 @@ scale terms `ax` and `by` to be non-negative. `research/decoding_top_k.py`, used
 term that tilts the top edge, so every plate whose right side is higher than its left
 is decoded as a flat box.
 
-Measured on the 3,159 THI Day01/02 test crops (see `docs/benchmarking.md`): the tilt
-term is negative for 56 % of detections, and the loss-consistent clamp gives better
-agreement with the annotated boxes for both checkpoints. The service therefore
-defaults to `ALPR_DECODER_CLAMP=loss`. `thesis` reproduces the thesis decoder exactly
-and remains available; the thesis numbers are reproducible with it.
+Measured with the thesis evaluation on the 3,135 annotated THI Day01/02 test images
+(see `docs/benchmarking.md`): the tilt term is negative for 56 % of detections. With
+the loss-consistent clamp, detection at IoU 0.5 is unchanged (F1 0.890 both), but the
+polygons fit better: mean IoU 0.722 → 0.747, and at IoU 0.7 F1 0.804 → 0.832. The
+service therefore defaults to `ALPR_DECODER_CLAMP=loss`. `thesis` reproduces the
+thesis decoder exactly and remains available; the thesis numbers are reproducible
+with it.
 
 ### Corner order is fixed geometrically
 

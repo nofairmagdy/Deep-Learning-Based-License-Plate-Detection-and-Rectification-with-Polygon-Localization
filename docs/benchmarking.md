@@ -5,10 +5,10 @@ is in `benchmarks/results/`. Nothing here describes OCR accuracy or real OCR lat
 no Ollama server was reachable from the development environment, so the Qwen2.5-VL
 stage was never executed. Those numbers still have to be measured (last section).
 
-The thesis evaluation (polygon IoU, JCC, precision/recall/F1, mAP) is separate and
-lives in `research/eval_test_top_k.py`. It was not re-run because the polygon
-annotations were not available; the detection figures below use a bounding-box proxy
-and must not be compared with the thesis tables.
+The thesis evaluation (polygon IoU, JCC, precision/recall/F1, mAP) lives in
+`research/eval_test_top_k.py`; section 4 runs it unchanged with both decoders. The
+other detection figures on this page (sections 5 and 6) use a bounding-box proxy and
+must not be compared with the thesis tables.
 
 ## Setup
 
@@ -77,31 +77,63 @@ slower than Ultralytics' rectangular inference.
 
 ## 4. Decoder clamp study
 
+Background in `docs/architecture.md`.
+
+### Thesis metrics (polygon ground truth)
+
+`python scripts/thesis_eval_decoder_variants.py --ckpt … --images … --ann_dir … [--iou-thresh 0.7]`
+
+The wrapper runs `research/eval_test_top_k.py` unmodified (same data loader,
+preprocessing, top-k candidate selection, detection threshold 0.5 and metrics) and
+replaces only the decoder function: `thesis` is `decoding_top_k.py` as committed
+(clamps `ax`, `ay`), `loss` clamps `ax`, `by` like `losses.py` and `decoding.py`.
+3,135 THI Day01/02 test images with polygon annotations.
+
+| Checkpoint | Decoder | Mean IoU (all) | Mean JCC (all) | Precision@0.5 | Recall@0.5 | F1@0.5 | AP@0.5 | Mean IoU (matched) |
+|---|---|---|---|---|---|---|---|---|
+| THI fine-tuned from CCPD (service default) | thesis | 0.7221 | 0.7141 | 0.9334 | 0.8498 | 0.8896 | 0.8551 | 0.8192 |
+| | loss | 0.7465 | 0.7383 | 0.9341 | 0.8504 | 0.8903 | 0.8563 | 0.8471 |
+| THI from scratch | thesis | 0.7272 | 0.7196 | 0.9344 | 0.8587 | 0.8949 | 0.8560 | 0.8212 |
+| | loss | 0.7521 | 0.7443 | 0.9347 | 0.8590 | 0.8953 | 0.8568 | 0.8496 |
+
+At the stricter IoU 0.7 match threshold (fine-tuned checkpoint):
+
+| Decoder | Precision@0.7 | Recall@0.7 | F1@0.7 | AP@0.7 | Mean IoU (matched) |
+|---|---|---|---|---|---|
+| thesis | 0.8430 | 0.7675 | 0.8035 | 0.7187 | 0.8386 |
+| loss | 0.8732 | 0.7949 | 0.8322 | 0.7682 | 0.8621 |
+
+(The thesis script labels the AP value `map50` whatever the threshold; at
+`--iou-thresh 0.7` it is AP@0.7.)
+
+Reading: the loss-consistent clamp does not change *whether* plates are found at IoU
+0.5 (F1 +0.0007 and +0.0004), but the polygons fit better: mean IoU +0.024 to +0.025
+on both checkpoints, and at IoU 0.7 F1 rises from 0.804 to 0.832 and AP from 0.719 to
+0.769. Tight polygons are what rectification and OCR depend on.
+
+Checkpoints: on these metrics the from-scratch checkpoint is marginally better than
+the fine-tuned one (F1@0.5 0.895 vs 0.890, mean IoU 0.752 vs 0.747 with the loss
+clamp). The service default was chosen earlier from the bounding-box proxy, where the
+order was reversed; the difference is small either way.
+
+### Bounding-box proxy and clamp activity
+
 `python scripts/decoder_clamp_study.py --weights … --images … --boxes Day01.txt Day02.txt`
 
-Background in `docs/architecture.md`. For every image the highest-scoring cell is
-decoded with both conventions; the axis-aligned box around the decoded polygon is
-compared with the annotated plate box.
+Before the polygon annotations were available, the comparison used the axis-aligned
+plate boxes in `Day01.txt` / `Day02.txt`. That proxy exaggerated the effect at IoU 0.5
+(89.1 % → 93.3 % box matches for the fine-tuned checkpoint); use the table above
+instead. What the study still shows:
 
-| Checkpoint | Detections ≥ 0.5 | Tilt term `ay` negative | Clamp | Mean box IoU | IoU ≥ 0.5 | IoU ≥ 0.7 |
-|---|---|---|---|---|---|---|
-| THI fine-tuned from CCPD (service default) | 2,861 | 56.0 % | thesis top-k decoder | 0.666 | 89.1 % | 48.0 % |
-| | | | loss-consistent | 0.722 | 93.3 % | 69.6 % |
-| THI from scratch | 2,886 | 55.9 % | thesis top-k decoder | 0.654 | 87.9 % | 44.0 % |
-| | | | loss-consistent | 0.712 | 93.0 % | 65.4 % |
+- The tilt term `ay` is negative for 56 % of detections (both checkpoints), so the
+  thesis decoder flattens more than half of all plates.
+- The two decodings differ by more than 1 px (mean over the four corners, in crop
+  pixels) for 37 % of detections; the 95th percentile of the difference is 9.3 to 9.5 px.
+- `by` was never negative, so on this data the loss-consistent clamp equals no clamp.
 
-The two decodings differ by more than 1 px (mean over the four corners, in crop
-pixels) for 37 % of detections; the 95th percentile of the difference is 9.3 to 9.5 px.
-`by` was never negative, so the loss-consistent clamp is never active and equals no
-clamp on this data.
-
-Limits of this comparison: the reference is an axis-aligned box, not a polygon, so it
-understates how much a tilted polygon gains; and both variants are scored against the
-same loose proxy. A synthetic check with exact polygon ground truth is part of the test
-suite (`tests/test_model_integration.py`): at a 15° tilt the thesis clamp yields a
-degenerate polygon (IoU below 0.5) where the loss-consistent clamp reaches above 0.75.
-The definitive answer is to re-run `research/eval_test_top_k.py` with the original
-polygon annotations and `decoding.py` in place of `decoding_top_k.py`.
+A synthetic check with exact polygon ground truth is also part of the test suite
+(`tests/test_model_integration.py`): at a 15° tilt the thesis clamp yields a degenerate
+polygon (IoU below 0.5) where the loss-consistent clamp reaches above 0.75.
 
 ## 5. Detection through the service pipeline
 
@@ -204,5 +236,4 @@ will be dominated by OCR.
 | Confidence calibration, threshold choice | Same | Same script: accuracy per confidence band and per accept threshold |
 | Whether Ollama returns usable log-probabilities for `qwen2.5vl:3b` | Same | One request with `"logprobs": true`; the client handles both cases |
 | Aspect-aware vs 220×70 rectification for OCR | Same | Calibration script with `ALPR_RECTIFY_MODE=aspect` and `fixed` |
-| Thesis polygon metrics with the loss-consistent decoder | Polygon annotations not provided | `research/eval_test_top_k.py` |
 | Load test with real OCR, and on the AWS target | No deployment | `benchmarks/run_load_test.sh` against the deployed URL (adapt host) |
